@@ -53,13 +53,16 @@ button{font-family:inherit;touch-action:manipulation;min-width:44px;min-height:4
 .btn{background:var(--ui-bg);color:#fff;font-size:20px;font-weight:700;border-radius:16px;padding:8px 16px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .btn:active{transform:translateY(2px)}
 #viewBtn{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));min-width:120px;min-height:56px;z-index:30}
+#sndBtn{position:fixed;right:calc(124px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));min-width:60px;min-height:56px;z-index:30;font-size:24px}
 #menuBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));min-height:56px;z-index:30}
 #stationBar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ui-bg);border-radius:18px;
   padding:6px 20px;text-align:center;font-size:18px;min-width:260px;z-index:20}
 #stationBar b{font-size:28px;display:block;letter-spacing:.06em}
-#msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:rgba(255,255,255,.93);color:#123;font-size:clamp(22px,3.4vw,34px);font-weight:700;
-  padding:14px 30px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center;z-index:20;max-width:min(640px,calc(100vw - 420px));min-width:300px;word-break:keep-all;line-height:1.35;pointer-events:none}
-#msg.warn{background:#ffe1dd;color:#b71c1c}
+/* 案内：画面の下（運転台の黒いところ）に、電光掲示板のように出す */
+#msg{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b0f14;color:#ffd54f;font-size:clamp(20px,2.5vw,27px);font-weight:700;
+  padding:10px 22px;border-radius:14px;border:3px solid #3a4350;box-shadow:0 4px 14px rgba(0,0,0,.45);text-align:center;z-index:20;
+  width:max-content;max-width:min(680px,calc(100vw - 500px));min-width:260px;word-break:keep-all;line-height:1.35;pointer-events:none}
+#msg.warn{color:#ff7a6e;border-color:#a33a33;background:#170a0a}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .15s linear;z-index:25}
 
 /* ---------- 運転席の窓枠（運転席視点のみ） ---------- */
@@ -69,15 +72,15 @@ button{font-family:inherit;touch-action:manipulation;min-width:44px;min-height:4
 #cab .pr{position:absolute;top:0;bottom:0;right:0;width:4.5%;background:linear-gradient(-90deg,#2b2f36,#454b55)}
 #cab .wiper{position:absolute;left:30%;bottom:22%;width:26%;height:5px;background:#1b1d21;transform-origin:left center;transform:rotate(-8deg);border-radius:3px}
 #cab .dash{position:absolute;left:0;right:0;bottom:0;height:23%;background:linear-gradient(#3c434e,#22262c 40%);border-top:6px solid #555d69;
-  display:flex;align-items:center;gap:18px;padding-left:calc(4.5% + 230px);padding-right:200px}
-.gauge{width:96px;height:96px;border-radius:50%;background:#101215;border:5px solid #8a929c;position:relative;flex:none}
-.gauge .lbl{position:absolute;bottom:14px;width:100%;text-align:center;font-size:11px;color:#ccc}
-.gauge .needle{position:absolute;left:50%;top:50%;width:4px;height:38px;margin-left:-2px;background:#ff5252;transform-origin:50% 0;border-radius:2px}
-.lamps{display:flex;gap:8px;flex-wrap:wrap;max-width:240px}
-.lamp{font-size:14px;padding:6px 8px;border-radius:6px;background:#333;color:#777;border:2px solid #555}
+  display:flex;align-items:flex-start;gap:12px;padding-top:8px;padding-left:calc(4.5% + 230px);padding-right:200px}
+.gauge{width:56px;height:56px;border-radius:50%;background:#101215;border:5px solid #8a929c;position:relative;flex:none}
+.gauge .lbl{position:absolute;bottom:5px;width:100%;text-align:center;font-size:9px;color:#ccc}
+.gauge .needle{position:absolute;left:50%;top:50%;width:3px;height:20px;margin-left:-2px;background:#ff5252;transform-origin:50% 0;border-radius:2px}
+.lamps{display:flex;gap:6px;flex-wrap:nowrap}
+.lamp{font-size:13px;padding:5px 7px;white-space:nowrap;border-radius:6px;background:#333;color:#777;border:2px solid #555}
 .lamp.on{background:#ffd54f;color:#332;border-color:#fff3c4}
 .lamp.on.green{background:#66e07f;border-color:#d4ffdc}
-#cabClock{font-size:22px;color:#9effa8;background:#0b0f0b;padding:6px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
+#cabClock{font-size:18px;color:#9effa8;background:#0b0f0b;padding:5px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
 
 /* ---------- 結果 ---------- */
 #result{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:40}
@@ -147,6 +150,7 @@ button{font-family:inherit;touch-action:manipulation;min-width:44px;min-height:4
 <div id="hud" class="layer hidden">
   <button id="viewBtn" class="btn">👁 してん</button>
   <button id="menuBtn" class="btn">もどる</button>
+  <button id="sndBtn" class="btn" aria-label="おと">🔊</button>
   <div id="stationBar"><span id="stLabel">つぎは</span><b id="stName">-</b></div>
   <div id="msg" class="hidden"></div>
 </div>
@@ -177,7 +181,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 /* =========================================================
    定数・ユーティリティ
    ========================================================= */
-const APP_VERSION = '2026-11-29 ばん3（まちなか・うみべ・よる 追加）';
+const APP_VERSION = '2026-11-29 ばん4（はしる音・ライト・あんないを下に）';
 const FIXED = 1/120;          // 物理の固定ステップ（60Hz/120Hzどちらでも同じ結果）
 const MAX_DT = 1/30;          // 1フレームの最大dt
 const VMAX = 80/3.6;          // 最高速度 80km/h
@@ -438,6 +442,16 @@ function makeCar(front){
   scene.add(g); return g;
 }
 const cars=[makeCar(true),makeCar(false)];
+const HEAD=(()=>{   // 前照灯：夜だけ ライトで 線路を てらす
+  const sp=new THREE.SpotLight('#fff1c8',0,170,0.30,0.5,1); sp.position.set(0,1.8,10.4);
+  const tg=new THREE.Object3D(); tg.position.set(0,0.2,70); cars[0].add(sp,tg); sp.target=tg;
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(6.5,60,28,1,true),
+    new THREE.MeshBasicMaterial({color:'#fff2b8',transparent:true,opacity:0.09,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.FrontSide,fog:false}));
+  beam.rotation.x=-Math.PI/2; beam.position.set(0,1.5,10.4+30); beam.visible=false; cars[0].add(beam);
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(2.8,0.9),new THREE.MeshBasicMaterial({color:'#fff6d8',transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.position.set(0,1.75,10.08); glow.visible=false; cars[0].add(glow);
+  return {sp,beam,glow};
+})();
 const _v1=new THREE.Vector3(), _v2=new THREE.Vector3();
 function placeTrain(s){
   const off=[0, CAR_LEN+CAR_GAP];
@@ -456,7 +470,7 @@ const THEMES=[
   {id:'autumn', name:'あき',     icon:'🍁', sky:'#c4dcef', ground:'#b5a75a', mtn:'#a87a3a', water:'#4a86b8', trees:['#d9572b','#e8a33a','#b83a2a','#c9b037'], hemi:['#fff2e0','#7a6a3a',1.05],sun:['#ffe8c8',1.5,[-400,500,300]], fog:[350,1400]},
   {id:'winter', name:'ふゆ',     icon:'⛄', sky:'#d6e2ec', ground:'#f2f5f8', mtn:'#e4ebf1', water:'#7ea8c8', trees:['#eef3f6','#dfe8ee','#3d6a4a'],           hemi:['#ffffff','#b8c4cc',1.1], sun:['#ffffff',1.2,[-400,500,300]], fog:[200,900], snow:true},
   {id:'city',   name:'まちなか', icon:'🏙️', sky:'#a8d2f2', ground:'#9aa58f', mtn:'#6f9a55', water:'#4a8fc8', trees:['#3f7f3a','#4d8c3f'], set:'city', bld:['#e8e2d6','#d4dce4','#f1d9c4','#c9d1c3','#b8c2cf','#efe7d0'], hemi:['#eef6ff','#707a68',1.1], sun:['#fff6e6',1.6,[-400,600,300]], fog:[350,1500]},
-  {id:'night',  name:'よるの まち', icon:'🌃', sky:'#16203a', ground:'#2c3a2c', mtn:'#1f3322', water:'#1b2d4a', trees:['#1f3a22','#26422a'], set:'city', night:true, bld:['#5a6070','#4a5262','#6a6a72','#505a66'], hemi:['#8fa4d8','#2a2f3a',0.75], sun:['#b8c8ff',0.5,[300,500,-200]], fog:[150,900]},
+  {id:'night',  name:'よるの まち', icon:'🌃', sky:'#26355f', ground:'#3d4d3e', mtn:'#2c4530', water:'#23385c', trees:['#2b4a2e','#335536'], set:'city', night:true, bld:['#6e7486','#5f6778','#7a7a84','#646e7c'], hemi:['#b4c6f2','#454b5a',1.25], sun:['#c8d6ff',0.8,[300,500,-200]], fog:[260,1300]},
   {id:'sea',    name:'うみべ',   icon:'🌊', sky:'#9fd8ff', ground:'#88c063', mtn:'#5f9d48', water:'#2f8fd0', trees:['#3f7f3a','#5a9a3e','#2f6f33'], sea:true, hemi:['#f0f8ff','#6a8a4a',1.15], sun:['#fffaf0',1.8,[-300,700,-300]], fog:[450,1800]},
   {id:'sunset', name:'ゆうやけ', icon:'🌇', sky:'#f4a36a', ground:'#6f8b43', mtn:'#56763a', water:'#c77a5a', trees:['#3a6b33','#4c7a3a','#2e5a2b'],           hemi:['#ffd2a8','#4a5a30',0.9], sun:['#ffb070',1.4,[-600,180,100]], fog:[300,1300]},
 ];
@@ -518,6 +532,7 @@ function applyTheme(i){
   if(city){ CITY.list.forEach((b,k)=>{ c.set(th.bld[Math.floor(b[6]*th.bld.length)]); CITY.im.setColorAt(k,c); }); CITY.im.instanceColor.needsUpdate=true;
     CITY.mat.emissive.set(th.night?'#ffffff':'#000000'); CITY.mat.emissiveMap=th.night?CITY.litTex:null; CITY.mat.emissiveIntensity=th.night?0.9:0; CITY.mat.needsUpdate=true; }
   SEA.visible=!!th.sea;
+  HEAD.sp.intensity=th.night?95:0; HEAD.beam.visible=HEAD.glow.visible=!!th.night;
 }
 
 /* =========================================================
@@ -588,7 +603,7 @@ function createLevel2(game){
   const NOTCHES=[
     {id:'GO',   label:'すすむ',   type:'P', icon:'▲'},
     {id:'KEEP', label:'そのまま', type:'N', icon:'●'},
-    {id:'STOP', label:'とまる',   type:'B', icon:'▼'},
+    {id:'STOP', label:'とまる',   type:'B', icon:'■'},
   ];
   let idx=2;
   const root=$('panel'); root.innerHTML='';
@@ -779,9 +794,34 @@ function createLevel3(game){
 /* =========================================================
    サウンド（短い効果音のみ）
    ========================================================= */
-const Sound={ ctx:null,
-  unlock(){ if(!this.ctx){ try{ this.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } this.ctx?.resume?.(); },
-  tone(f,t0,dur,type='sine',vol=0.15){ const c=this.ctx; if(!c) return; const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+const Sound={ ctx:null, master:null, run:null, on:true,
+  unlock(){ if(!this.ctx){ try{ this.ctx=new (window.AudioContext||window.webkitAudioContext)(); this.master=this.ctx.createGain(); this.master.gain.value=this.on?1:0; this.master.connect(this.ctx.destination); this.startRun(); }catch(e){} } this.ctx?.resume?.(); },
+  setOn(on){ this.on=on; if(this.master) this.master.gain.setTargetAtTime(on?1:0,this.ctx.currentTime,0.05); },
+  noiseBuf(){ if(this._nb) return this._nb; const c=this.ctx, b=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return this._nb=b; },
+  /** 走る音：ゴーッ（低いノイズ）＋ モーターの うなり（速さで 高さが かわる） */
+  startRun(){
+    const c=this.ctx; if(!c||this.run) return;
+    const n=c.createBufferSource(); n.buffer=this.noiseBuf(); n.loop=true;
+    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=200; const ng=c.createGain(); ng.gain.value=0;
+    n.connect(lp); lp.connect(ng); ng.connect(this.master); n.start();
+    const o1=c.createOscillator(), o2=c.createOscillator(); o1.type='sawtooth'; o2.type='triangle';
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=3; const mg=c.createGain(); mg.gain.value=0;
+    o1.connect(bp); o2.connect(bp); bp.connect(mg); mg.connect(this.master); o1.start(); o2.start();
+    this.run={lp,ng,o1,o2,bp,mg,rumble:0,motor:0,hz:0};
+  },
+  updateRun(v,power,brake,tunnel){
+    const r=this.run; if(!r) return; const c=this.ctx, t=c.currentTime, k=Math.min(1,v/20);
+    const rumble= v>0.05 ? (0.05+0.17*k)*(tunnel?1.9:1) : 0;
+    r.ng.gain.setTargetAtTime(rumble,t,0.15); r.lp.frequency.setTargetAtTime(160+v*28,t,0.2);
+    const f=90+v*38; r.o1.frequency.setTargetAtTime(f,t,0.1); r.o2.frequency.setTargetAtTime(f*1.5,t,0.1); r.bp.frequency.setTargetAtTime(f*1.2,t,0.1);
+    const motor= v<0.05 && !power ? 0 : power ? 0.035+0.03*k : brake ? 0.02*Math.min(1,v/3) : 0.008*k;
+    r.mg.gain.setTargetAtTime(motor,t,0.12);
+    r.rumble=rumble; r.motor=motor; r.hz=f;
+  },
+  /** レールの つなぎめ：「タタン」 */
+  joint(vol){ const c=this.ctx; if(!c) return; const s=c.createBufferSource(); s.buffer=this.noiseBuf(); const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=1.2;
+    const g=c.createGain(), t=c.currentTime; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07); s.connect(f); f.connect(g); g.connect(this.master); s.start(t,Math.random()*1.5,0.09); this.joints=(this.joints||0)+1; },
+  tone(f,t0,dur,type='sine',vol=0.15){ const c=this.ctx; if(!c) return; const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; o.connect(g); g.connect(this.master);
     const t=c.currentTime+t0; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.start(t); o.stop(t+dur+0.02); },
   click(){ this.tone(1800,0,0.04,'square',0.05); },
   doors(){ [0,0.3,0.6].forEach(t=>{ this.tone(880,t,0.15,'square',0.05); this.tone(660,t+0.15,0.15,'square',0.05); }); },
@@ -974,6 +1014,22 @@ document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 let lastTouch=0; document.addEventListener('touchend',e=>{ const n=Date.now(); if(n-lastTouch<350) e.preventDefault(); lastTouch=n; },{passive:false});
 document.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
 
+/* ---- 走る音 ---- */
+const AXLES=[2.4,4.6,15.4,17.6,22.9,25.1,35.9,38.1];   // 先頭からの車輪の位置（2両）
+const JOINT=25;                                          // レールのつなぎめの間かく
+let lastSoundS=null;
+function updateSound(){
+  const running=G.state==='run' || G.state==='ready';
+  const T=COURSE.tunnel, inT=G.s>T.s0 && G.s-TRAIN_LEN<T.s1;
+  Sound.updateRun(running?G.v:0, !!(G.ctl&&G.ctl.isPower()&&G.state==='run'), !!(G.ctl&&G.ctl.isBraking()), inT);
+  if(lastSoundS!==null && G.state==='run' && G.v>0.5){
+    let n=0; const vol=(0.05+0.16*Math.min(1,G.v/20))*(inT?1.5:1);
+    for(const a of AXLES){ if(Math.floor((lastSoundS-a)/JOINT)!==Math.floor((G.s-a)/JOINT) && n<3){ Sound.joint(vol); n++; } }
+  }
+  lastSoundS=G.s;
+}
+$('sndBtn').addEventListener('click',()=>{ Sound.unlock(); Sound.setOn(!Sound.on); $('sndBtn').textContent=Sound.on?'🔊':'🔇'; });
+
 /* ---- メインループ ---- */
 let last=performance.now();
 function loop(now){
@@ -981,7 +1037,7 @@ function loop(now){
   let dt=MAX_DT;
   if(!G.paused){ dt=frameStep(raw); }
   if(G.paused) snapCam=true; // テストで止めている間はカメラを即追従
-  syncCam(); placeTrain(G.s); updateCamera(dt); renderHud(); updateSnow(Math.min(raw,MAX_DT));
+  syncCam(); placeTrain(G.s); updateCamera(dt); renderHud(); updateSnow(Math.min(raw,MAX_DT)); updateSound();
   renderer.render(scene,camera);
   requestAnimationFrame(loop);
 }
@@ -995,6 +1051,8 @@ window.__G = {
   get limit(){ return limitAt(G.s); }, get lastResult(){ return G.lastResult; },
   get markers(){ return G.ctl?G.ctl.markers:null; },
   get camera(){ return wantCam(); }, get cameraShown(){ return camKind(); }, get theme(){ return THEMES[themeIdx].id; }, get door(){ return G.door; },
+  get sound(){ const r=Sound.run; return { on:Sound.on, running:!!r, rumble:r?r.rumble:0, motor:r?r.motor:0, motorHz:r?r.hz:0, joints:Sound.joints||0 }; },
+  get headlight(){ return HEAD.sp.intensity; },
   get people(){ return PEOPLE.filter(p=>p.active).length; }, get playTime(){ return G.playTime; }, get resultShown(){ return !$('result').classList.contains('hidden'); },
   course:{ length:L, stations:COURSE.stations.map(s=>({name:s.name,s:s.s})), limits:COURSE.limits, bridge:COURSE.bridge, tunnel:COURSE.tunnel },
   levels:LEVELS.map(l=>({id:l.id,name:l.name,ready:l.ready})),

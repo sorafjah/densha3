@@ -68,6 +68,9 @@ await page.waitForTimeout(3000);
 g = await page.evaluate(() => ({ state: __G.state, s: __G.s, kmh: __G.kmh, notch: __G.notch }));
 log('   ', JSON.stringify(g));
 check(g.state === 'run' && g.s > s0 && g.kmh > 0.3 && g.notch === 'P3', '発車して動いている');
+const snd = await page.evaluate(() => __G.sound);
+log('   音:', JSON.stringify(snd));
+check(snd.on && snd.running && snd.rumble > 0 && snd.motor > 0, '走る音（ゴーッ・モーター）が鳴っている');
 await page.evaluate(() => __G.debug.pause(true));
 
 log('■ 視点切替（0.3秒フェード・操作UIの位置は変わらない）');
@@ -129,19 +132,22 @@ await page.evaluate(() => {
     return {};
   };
 });
-let cams = new Set(), msgs = new Set();
+let cams = new Set(), msgs = new Set(), window_msgBox = null;
 for (let i = 0; i < 400; i++) {
   const r = await page.evaluate(() => __T.drive(1));
   const st = await page.evaluate(() => [__G.camera, document.getElementById('msg').classList.contains('hidden') ? '' : document.getElementById('msg').textContent]);
   cams.add(st[0]); if (st[1]) msgs.add(st[1]);
+  if (st[1] && !window_msgBox) window_msgBox = await page.evaluate(() => { const r = document.getElementById('msg').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight }; });
   if (r.done) break;
   if (r.want) { await page.click(`[data-notch="${r.want}"]`); await page.evaluate(() => __T.clicks++); }
 }
 const T = await page.evaluate(() => ({ t: __T.t, maxOver: __T.maxOver, clicks: __T.clicks }));
 log(`   レバー操作 ${T.clicks} 回, 走行 ${T.t.toFixed(1)} 秒, 制限超過 最大 ${T.maxOver.toFixed(1)}km/h`);
+check(window_msgBox && window_msgBox.top > window_msgBox.h * 0.75, '案内は 画面の下（運転台のところ）に出る ' + JSON.stringify(window_msgBox));
 log('   出たカメラ:', [...cams].join(','), ' / 出たメッセージ:', [...msgs].join(' | '));
 check(cams.has('bridge'), '鉄橋で カメラが かわる');
 check([...msgs].some(m => m.includes('もうすぐ ブレーキ')), '「もうすぐ ブレーキ」を つたえる');
+check(await page.evaluate(() => __G.sound.joints) > 10, 'レールの つなぎめの音（タタン）が 鳴る (' + await page.evaluate(() => __G.sound.joints) + '回)');
 g = await page.evaluate(() => ({ s: __G.s, v: __G.v, state: __G.state, r: __G.lastResult, target: __G.target, camera: __G.camera }));
 log('   停車:', JSON.stringify({ s: g.s.toFixed(2), stop: g.target.s, err: g.r && g.r.err.toFixed(2), score: g.r && g.r.score, title: g.r && g.r.title }));
 check(g.state === 'result' && g.v === 0, '次の駅で停車して採点された');
@@ -213,6 +219,7 @@ log('   帯の位置', JSON.stringify(g.markers.map(m => ({ yellow: +m.yellow.to
 check(g.level === 2 && g.state === 'boarding' && g.notch === 'STOP', 'Lv2・のりおり中・「とまる」で始まる');
 check(await page.$$eval('.lv2pad button', bs => bs.length === 3 && bs.every(b => b.offsetHeight >= 44 && b.offsetWidth >= 44)), '3段レバー（大きいボタン3つ・44px以上）');
 check(await page.$('.speedo') === null && await page.$('.lever') === null, 'Lv3の速度計・ワンハンドルは出ない');
+check(await page.$eval('[data-notch="STOP"] .ic', e => e.textContent) === '■', '「とまる」の しるしは ■');
 // late: きいろの帯を何m すぎてから「とまる」を押すか
 const runLv2 = async (late, leg = 0) => {
   const m = (await page.evaluate(() => __G.markers))[leg];
@@ -263,6 +270,21 @@ for (let round = 0; round < 2; round++) {
 }
 check(themes[0] !== themes[1], 'おまかせ：つづけて あそぶと けしきが かわる（' + themes.join(' → ') + '）');
 await page.screenshot({ path: `${OUT}/shot_title_next.png` });
+
+log('■ よるの まち：ライト');
+await page.click('[data-theme="5"]');
+await page.click('#lv2');
+check(await page.evaluate(() => __G.theme === 'night' && __G.headlight > 0), 'よるは 電車の ライトが つく');
+await page.evaluate(() => { __G.debug.advance(6); __G.debug.setNotch('GO'); __G.debug.advance(15); });
+await page.waitForTimeout(600);
+await page.screenshot({ path: `${OUT}/shot_night.png` });
+await page.click('#menuBtn');
+await page.click('[data-theme="0"]');
+await page.click('#lv2');
+check(await page.evaluate(() => __G.theme === 'spring' && __G.headlight === 0), 'ひるは ライトを けす');
+await page.click('#sndBtn');
+check(await page.evaluate(() => __G.sound.on === false), '🔊ボタンで 音を けせる');
+await page.click('#sndBtn');
 
 check(errors.length === 0, 'コンソールエラーなし ' + (errors.length ? errors.join(' | ') : ''));
 await browser.close();
