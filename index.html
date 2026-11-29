@@ -45,6 +45,7 @@ button{font-family:inherit;touch-action:manipulation;min-width:44px;min-height:4
 #themes .chip{font-size:19px;font-weight:700;border-radius:999px;padding:8px 16px;background:rgba(255,255,255,.88);color:#123;box-shadow:0 3px 0 #9fb3c8}
 #themes .chip.sel{background:#1d4d7a;color:#fff;box-shadow:0 3px 0 #0e2d4a}
 #themes .chip small{font-size:14px;font-weight:400;margin-left:4px}
+#ver{position:fixed;right:12px;bottom:8px;font-size:13px;opacity:.75;background:var(--ui-bg);padding:3px 10px;border-radius:8px}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--ui-bg);font-size:26px;padding:14px 28px;border-radius:18px;
   transition:opacity .3s;opacity:0;pointer-events:none;z-index:50}
 
@@ -157,6 +158,7 @@ button{font-family:inherit;touch-action:manipulation;min-width:44px;min-height:4
   <div class="sub">ゆめみ線（せん） ・ レベルを えらんでね</div>
   <div id="levels"></div>
   <div id="themes"></div>
+  <div id="ver"></div>
 </div>
 
 <div id="result" class="layer hidden">
@@ -175,6 +177,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 /* =========================================================
    定数・ユーティリティ
    ========================================================= */
+const APP_VERSION = '2026-11-29 ばん3（まちなか・うみべ・よる 追加）';
 const FIXED = 1/120;          // 物理の固定ステップ（60Hz/120Hzどちらでも同じ結果）
 const MAX_DT = 1/30;          // 1フレームの最大dt
 const VMAX = 80/3.6;          // 最高速度 80km/h
@@ -219,7 +222,7 @@ const COURSE = {
   ],
   bridge:{s0:225, s1:325},
   tunnel:{s0:700, s1:840},
-  limits:[ {from:340, to:470, kmh:65}, {from:680, to:880, kmh:60} ],
+  limits:[ {from:680, to:880, kmh:60} ],
 };
 COURSE.bridge.mid=(COURSE.bridge.s0+COURSE.bridge.s1)/2;
 COURSE.tunnel.mid=(COURSE.tunnel.s0+COURSE.tunnel.s1)/2;
@@ -365,7 +368,7 @@ COURSE.stations.forEach((st,i)=>{
 });
 
 /* ---- 木・家・電柱（シード乱数で毎回同じ）---- */
-const TREES={mesh:null,r:[]};
+const TREES={mesh:null,trunk:null,list:[],r:[],m0:null,t0:null};
 {
   const R=rng(7), near=(x,z,r)=>{ for(let s=0;s<=L;s+=8){ if(Math.hypot(TAB_X[s]-x,TAB_Z[s]-z)<r) return true; } return false; };
   const tm=COURSE.tunnel, tp=frame(tm.mid), trees=[], houses=[];
@@ -384,7 +387,8 @@ const TREES={mesh:null,r:[]};
   trees.forEach(([x,z,k,y=0],i)=>{ const gy=y-valley(x,z); o.position.set(x,gy+(2.4+4.5)*k,z); o.scale.setScalar(k); o.rotation.set(0,0,0); o.updateMatrix(); ic.setMatrixAt(i,o.matrix);
     o.position.set(x,gy+1.2*k,z); o.updateMatrix(); it.setMatrixAt(i,o.matrix); });
   scene.add(ic,it);
-  const R2=rng(11); TREES.mesh=ic; TREES.r=trees.map(()=>R2());
+  const R2=rng(11); TREES.mesh=ic; TREES.trunk=it; TREES.list=trees; TREES.r=trees.map(()=>R2());
+  TREES.m0=ic.instanceMatrix.array.slice(); TREES.t0=it.instanceMatrix.array.slice();
   const cols=['#f3e7d3','#dfe8f0','#f6d9c6','#e5f0d8'];
   houses.forEach(([x,z,r])=>{ const w=7+r*5, b=new THREE.Mesh(new THREE.BoxGeometry(w,5+r*3,8),M(cols[Math.floor(r*4)],{side:THREE.FrontSide}));
     b.position.set(x,2.5+r*1.5,z); b.rotation.y=r*6; scene.add(b);
@@ -451,6 +455,9 @@ const THEMES=[
   {id:'summer', name:'なつ',     icon:'🌻', sky:'#86c9f7', ground:'#6cae47', mtn:'#4e8f3c', water:'#2f86d6', trees:['#2f7a34','#3d8a3a','#27692d'],           hemi:['#e8f4ff','#5d7a3a',1.15],sun:['#fffaf0',1.8,[-300,700,200]], fog:[400,1600]},
   {id:'autumn', name:'あき',     icon:'🍁', sky:'#c4dcef', ground:'#b5a75a', mtn:'#a87a3a', water:'#4a86b8', trees:['#d9572b','#e8a33a','#b83a2a','#c9b037'], hemi:['#fff2e0','#7a6a3a',1.05],sun:['#ffe8c8',1.5,[-400,500,300]], fog:[350,1400]},
   {id:'winter', name:'ふゆ',     icon:'⛄', sky:'#d6e2ec', ground:'#f2f5f8', mtn:'#e4ebf1', water:'#7ea8c8', trees:['#eef3f6','#dfe8ee','#3d6a4a'],           hemi:['#ffffff','#b8c4cc',1.1], sun:['#ffffff',1.2,[-400,500,300]], fog:[200,900], snow:true},
+  {id:'city',   name:'まちなか', icon:'🏙️', sky:'#a8d2f2', ground:'#9aa58f', mtn:'#6f9a55', water:'#4a8fc8', trees:['#3f7f3a','#4d8c3f'], set:'city', bld:['#e8e2d6','#d4dce4','#f1d9c4','#c9d1c3','#b8c2cf','#efe7d0'], hemi:['#eef6ff','#707a68',1.1], sun:['#fff6e6',1.6,[-400,600,300]], fog:[350,1500]},
+  {id:'night',  name:'よるの まち', icon:'🌃', sky:'#16203a', ground:'#2c3a2c', mtn:'#1f3322', water:'#1b2d4a', trees:['#1f3a22','#26422a'], set:'city', night:true, bld:['#5a6070','#4a5262','#6a6a72','#505a66'], hemi:['#8fa4d8','#2a2f3a',0.75], sun:['#b8c8ff',0.5,[300,500,-200]], fog:[150,900]},
+  {id:'sea',    name:'うみべ',   icon:'🌊', sky:'#9fd8ff', ground:'#88c063', mtn:'#5f9d48', water:'#2f8fd0', trees:['#3f7f3a','#5a9a3e','#2f6f33'], sea:true, hemi:['#f0f8ff','#6a8a4a',1.15], sun:['#fffaf0',1.8,[-300,700,-300]], fog:[450,1800]},
   {id:'sunset', name:'ゆうやけ', icon:'🌇', sky:'#f4a36a', ground:'#6f8b43', mtn:'#56763a', water:'#c77a5a', trees:['#3a6b33','#4c7a3a','#2e5a2b'],           hemi:['#ffd2a8','#4a5a30',0.9], sun:['#ffb070',1.4,[-600,180,100]], fog:[300,1300]},
 ];
 const snow=(()=>{ const n=1800, pos=new Float32Array(n*3), R=rng(5); for(let i=0;i<n;i++){ pos[i*3]=R()*160-80; pos[i*3+1]=R()*50; pos[i*3+2]=R()*160-80; }
@@ -459,6 +466,40 @@ const snow=(()=>{ const n=1800, pos=new Float32Array(n*3), R=rng(5); for(let i=0
 function updateSnow(dt){ if(!snow.visible) return; const a=snow.geometry.attributes.position;
   for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*4; if(y<0) y+=50; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(y*0.3+i)*dt*0.4); } a.needsUpdate=true;
   snow.position.set(camera.position.x,camera.position.y-25,camera.position.z); }
+/* ---- 街（ビル）と 海：けしきで 出したり けしたり ---- */
+const CITY=(()=>{
+  const R=rng(21), list=[], tp=frame(COURSE.tunnel.mid);
+  const nearTrack=(x,z,r)=>{ for(let s=0;s<=L;s+=6){ if(Math.hypot(TAB_X[s]-x,TAB_Z[s]-z)<r) return true; } return false; };
+  for(let i=0;i<4000 && list.length<480;i++){
+    const s=R()*L, f=frame(s), side=R()<0.5?-1:1, d=side*(20+Math.pow(R(),1.4)*340), x=f.x+f.nx*d, z=f.z+f.nz*d;
+    if(riverDist(x,z)<48 || Math.hypot(x-tp.x,z-tp.z)<MTN.Ra+45 || nearTrack(x,z,18)) continue;
+    if(COURSE.stations.some(st=>{const q=frame(st.s-25);return Math.hypot(q.x-x,q.z-z)<30;})) continue;
+    if(list.some(b=>Math.hypot(b[0]-x,b[1]-z)<14)) continue;
+    const far=Math.min(1,Math.abs(d)/300), h=6+Math.pow(R(),2)*(18+far*40);
+    list.push([x,z,9+R()*12,h,9+R()*12,Math.atan2(f.tx,f.tz),R()]);
+  }
+  const win=(lit)=>canvasTex(128,256,(g,w,h)=>{ g.fillStyle=lit?'#000':'#fff'; g.fillRect(0,0,w,h); const Rw=rng(lit?9:8);
+    for(let r=0;r<8;r++) for(let c=0;c<4;c++){ const on=Rw()<0.55; g.fillStyle=lit?(on?'#ffd98a':'#000'):'#8aa0b4'; g.fillRect(10+c*30,10+r*30,18,18); } });
+  const dayTex=win(false), litTex=win(true); [dayTex,litTex].forEach(tx=>{ tx.wrapS=tx.wrapT=THREE.RepeatWrapping; });
+  const geo=new THREE.BoxGeometry(1,1,1); geo.translate(0,0.5,0);
+  const mat=new THREE.MeshLambertMaterial({color:'#ffffff',map:dayTex});
+  const im=new THREE.InstancedMesh(geo,mat,list.length), o=new THREE.Object3D();
+  list.forEach(([x,z,w,h,dp,ry],k)=>{ o.position.set(x,-0.3-valley(x,z),z); o.rotation.set(0,ry,0); o.scale.set(w,h,dp); o.updateMatrix(); im.setMatrixAt(k,o.matrix); });
+  im.visible=false; scene.add(im);
+  // 屋上（窓のない平らな面）
+  const roof=new THREE.InstancedMesh(new THREE.BoxGeometry(1,0.6,1),M('#7d848c',{side:THREE.FrontSide}),list.length);
+  list.forEach(([x,z,w,h,dp,ry],k)=>{ o.position.set(x,-0.3-valley(x,z)+h+0.3,z); o.rotation.set(0,ry,0); o.scale.set(w*1.02,1,dp*1.02); o.updateMatrix(); roof.setMatrixAt(k,o.matrix); });
+  roof.visible=false; scene.add(roof);
+  return {im,roof,list,mat,dayTex,litTex};
+})();
+const SEA=(()=>{ const g=new THREE.Group();
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(5000,2400),WATER_MAT); sea.rotation.x=-Math.PI/2; sea.position.set(560,-0.12,-80-1200); g.add(sea);
+  const sand=new THREE.Mesh(new THREE.PlaneGeometry(5000,40),M('#ecdcae',{side:THREE.FrontSide})); sand.rotation.x=-Math.PI/2; sand.position.set(560,-0.2,-62); g.add(sand);
+  const R=rng(33); for(let i=0;i<6;i++){ const b=new THREE.Group(), hull=new THREE.Mesh(new THREE.BoxGeometry(10,2,3.5),M(i%2?'#ffffff':'#e25b45',{side:THREE.FrontSide})); hull.position.y=0.8; b.add(hull);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(3.5,2.2,2.6),M('#f4f4f4',{side:THREE.FrontSide})); cab.position.set(-1.5,2.8,0); b.add(cab);
+    b.position.set(-100+R()*1300,-0.1,-180-R()*500); b.rotation.y=R()*3; g.add(b); }
+  g.visible=false; scene.add(g); return g; })();
+
 let themeIdx=0;
 function applyTheme(i){
   themeIdx=((i%THEMES.length)+THEMES.length)%THEMES.length; const th=THEMES[themeIdx];
@@ -468,6 +509,15 @@ function applyTheme(i){
   sun.color.set(th.sun[0]); sun.intensity=th.sun[1]; sun.position.set(...th.sun[2]);
   const c=new THREE.Color(); TREES.r.forEach((r,k)=>{ c.set(th.trees[Math.floor(r*th.trees.length)]); TREES.mesh.setColorAt(k,c); }); TREES.mesh.instanceColor.needsUpdate=true;
   snow.visible=!!th.snow;
+  // 木：街では 平地の木を けす（山の木は のこす）、海では 海の上の木を けす
+  const city=th.set==='city', m=TREES.mesh.instanceMatrix.array, tr=TREES.trunk.instanceMatrix.array;
+  TREES.list.forEach(([x,z,k,y],n)=>{ const hide=(city && y===undefined) || (th.sea && z<-45);
+    for(let j=0;j<16;j++){ m[n*16+j]=hide?0:TREES.m0[n*16+j]; tr[n*16+j]=hide?0:TREES.t0[n*16+j]; } });
+  TREES.mesh.instanceMatrix.needsUpdate=true; TREES.trunk.instanceMatrix.needsUpdate=true;
+  CITY.im.visible=CITY.roof.visible=city;
+  if(city){ CITY.list.forEach((b,k)=>{ c.set(th.bld[Math.floor(b[6]*th.bld.length)]); CITY.im.setColorAt(k,c); }); CITY.im.instanceColor.needsUpdate=true;
+    CITY.mat.emissive.set(th.night?'#ffffff':'#000000'); CITY.mat.emissiveMap=th.night?CITY.litTex:null; CITY.mat.emissiveIntensity=th.night?0.9:0; CITY.mat.needsUpdate=true; }
+  SEA.visible=!!th.sea;
 }
 
 /* =========================================================
@@ -630,7 +680,7 @@ function createLevel2(game){
 /* ---- レベル3：じょうずに ---- */
 function createLevel3(game){
   const NOTCHES=[ // 上から順に表示
-    {id:'P3',type:'P',a:0.80},{id:'P2',type:'P',a:0.55},{id:'P1',type:'P',a:0.30},
+    {id:'P3',type:'P',a:1.00},{id:'P2',type:'P',a:0.70},{id:'P1',type:'P',a:0.40},
     {id:'N',type:'N',a:0},
     {id:'B1',type:'B',a:-0.22},{id:'B2',type:'B',a:-0.40},{id:'B3',type:'B',a:-0.58},{id:'B4',type:'B',a:-0.76},{id:'B5',type:'B',a:-0.95},
     {id:'EB',type:'EB',a:-1.40,label:'ひじょう'},
@@ -695,7 +745,7 @@ function createLevel3(game){
     markers:null,
     tolerance:2,
     /** 加速度[m/s²]（走行抵抗は別） */
-    accel(v){ const n=NOTCHES[idx]; if(n.type==='P'){ const k=v<11?1:11/v; return n.a*k; } return n.a; },
+    accel(v){ const n=NOTCHES[idx]; if(n.type==='P'){ const k=v<13?1:13/v; return n.a*k; } return n.a; },
     isBraking(){ const t=NOTCHES[idx].type; return t==='B'||t==='EB'; },
     isPower(){ return NOTCHES[idx].type==='P'; },
     brakeLevel(){ const n=NOTCHES[idx]; return n.a<0?-n.a/1.4:0; },
@@ -916,6 +966,7 @@ function renderHud(){
 $('levels').innerHTML=LEVELS.map(l=>`<button class="lv ${l.ready?'':'off'}" id="lv${l.id}" data-lv="${l.id}"><span class="num">レベル ${l.id}</span><span class="name">${l.name}</span><span class="desc">${l.desc}</span>${l.ready?'':'<span class="badge">じゅんびちゅう</span>'}</button>`).join('');
 $('levels').addEventListener('click',e=>{ const b=e.target.closest('[data-lv]'); if(b) startLevel(+b.dataset.lv); });
 previewTheme();
+$('ver').textContent='ver '+APP_VERSION;
 
 /* ---- ダブルタップ・ピンチズーム防止（iPad Safari）---- */
 document.addEventListener('gesturestart',e=>e.preventDefault());

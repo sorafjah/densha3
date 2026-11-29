@@ -34,7 +34,7 @@ check(lvText.length === 4, 'レベルボタンが4つ');
 check([0, 3].every(i => lvText[i].includes('じゅんびちゅう')) && [1, 2].every(i => !lvText[i].includes('じゅんびちゅう')), 'Lv1,4は「じゅんびちゅう」、Lv2,3は選べる');
 const chips = await page.$$eval('#themes .chip', bs => bs.map(b => b.textContent.trim()));
 log('   けしき:', chips.join(' / '));
-check(chips.length === 6, 'けしきボタン（おまかせ＋5パターン）');
+check(chips.length === 9, 'けしきボタン（おまかせ＋8パターン）');
 await page.screenshot({ path: `${OUT}/shot_title.png` });
 await page.click('#lv1');
 check(await page.evaluate(() => __G.level) === 0, 'Lv1を押してもゲームは始まらない');
@@ -104,7 +104,7 @@ await page.evaluate(() => {
       T.maxOver = Math.max(T.maxOver, kmh - __G.limit);
       const need = v * v / (2 * Math.max(rem, 0.05));
       let n = cur;
-      if (T.braking || need > 0.42) {
+      if (T.braking || need > 0.6) {
         T.braking = true;
         const pickB = x => order.find(o => (BR[o] ?? 9) + 0.012 >= x) || 'EB';
         if (BR[cur]) {
@@ -160,6 +160,23 @@ log('■ 次の駅へ');
 await page.click('#btnNext');
 g = await page.evaluate(() => ({ state: __G.state, target: __G.target }));
 check(g.state === 'boarding' && g.target.name === course.stations[2].name, '2区間目：のりおり → 発車まち');
+await until("__G.state==='ready'");
+await page.click('[data-notch="P3"]');
+await page.evaluate(() => { __T.braking = false; __G.debug.advance(0.1); });
+for (let i = 0; i < 400; i++) {
+  const r = await page.evaluate(() => __T.drive(1));
+  cams.add(await page.evaluate(() => __G.camera));
+  if (r.done) break;
+  if (r.want) await page.click(`[data-notch="${r.want}"]`);
+}
+g = await page.evaluate(() => ({ r: __G.lastResult }));
+check(g.r && g.r.pass, '2区間目も ±2m で合格 (ずれ ' + (g.r ? g.r.err.toFixed(2) : '-') + 'm)');
+check(cams.has('tunnel'), 'トンネルの手前で カメラが かわる');
+await until('__G.resultShown');
+const lv3time = await page.evaluate(() => __G.playTime);
+log(`   Lv3 1回の時間 ${lv3time.toFixed(1)} 秒（カメラ: ${[...cams].join(',')}）`);
+check(lv3time > 90 && lv3time < 140, 'Lv3も 1回 約2分');
+await page.click('#btnFinish');
 
 log('■ 120Hz/60Hz で速度が同じか');
 const hz = await page.evaluate(() => {
