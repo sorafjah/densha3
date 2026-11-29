@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>でんしゃの うんてんし</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ui-bg:rgba(20,28,40,.82); --ui-fg:#fff; --accent:#ffb02e;
+  --power:#3b8bff; --neutral:#e8e8e8; --brake:#ff8a2a; --eb:#e53935; --ok:#2fb35a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#87c8f0;overscroll-behavior:none;touch-action:none;
+  font-family:"BIZ UDPGothic",system-ui,sans-serif;color:var(--ui-fg)}
+body{position:fixed;inset:0}
+button{font-family:inherit;touch-action:manipulation;min-width:44px;min-height:44px;border:none;cursor:pointer}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.layer{position:fixed;inset:0;pointer-events:none}
+.layer>*{pointer-events:auto}
+.hidden{display:none!important}
+
+/* ---------- タイトル ---------- */
+#title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;
+  background:linear-gradient(180deg,rgba(255,255,255,.0),rgba(10,30,60,.45));padding:16px}
+#title h1{margin:0;font-size:clamp(30px,6vw,60px);text-shadow:0 3px 0 #1d4d7a,0 6px 16px rgba(0,0,0,.35);letter-spacing:.05em;text-align:center}
+#title .sub{font-size:clamp(16px,2.4vw,24px);background:var(--ui-bg);padding:8px 18px;border-radius:999px}
+#levels{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:16px;max-width:980px;width:100%}
+@media (max-width:760px){#levels{grid-template-columns:repeat(2,1fr)}}
+.lv{position:relative;min-height:150px;border-radius:22px;padding:14px 10px;color:#123;background:#fff;
+  box-shadow:0 6px 0 #9fb3c8,0 10px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.lv:active{transform:translateY(4px);box-shadow:0 2px 0 #9fb3c8}
+.lv .num{font-size:20px;font-weight:700;background:#1d4d7a;color:#fff;border-radius:999px;padding:4px 14px}
+.lv .name{font-size:28px;font-weight:700}
+.lv .desc{font-size:15px;color:#456;text-align:center;line-height:1.4;word-break:keep-all}
+.lv.off{background:#d9dee4;color:#778;box-shadow:0 6px 0 #a9b0b8}
+.lv.off .num{background:#8a939c}
+.lv .badge{position:absolute;top:-10px;right:-6px;background:#ff7043;color:#fff;font-size:15px;font-weight:700;padding:5px 10px;border-radius:12px;transform:rotate(6deg)}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--ui-bg);font-size:26px;padding:14px 28px;border-radius:18px;
+  transition:opacity .3s;opacity:0;pointer-events:none;z-index:50}
+
+/* ---------- ゲームHUD（共通） ---------- */
+.btn{background:var(--ui-bg);color:#fff;font-size:20px;font-weight:700;border-radius:16px;padding:8px 16px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.btn:active{transform:translateY(2px)}
+#viewBtn{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));min-width:120px;min-height:56px;z-index:30}
+#menuBtn{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));min-height:56px;z-index:30}
+#stationBar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ui-bg);border-radius:18px;
+  padding:6px 20px;text-align:center;font-size:18px;min-width:260px;z-index:20}
+#stationBar b{font-size:28px;display:block;letter-spacing:.06em}
+#msg{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:rgba(255,255,255,.93);color:#123;font-size:clamp(22px,3.4vw,34px);font-weight:700;
+  padding:14px 30px;border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center;z-index:20;max-width:min(640px,calc(100vw - 420px));min-width:300px;word-break:keep-all;line-height:1.35;pointer-events:none}
+#msg.warn{background:#ffe1dd;color:#b71c1c}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .15s linear;z-index:25}
+
+/* ---------- 運転席の窓枠（運転席視点のみ） ---------- */
+#cab{position:fixed;inset:0;pointer-events:none;z-index:5}
+#cab .top{position:absolute;left:0;right:0;top:0;height:9%;background:linear-gradient(#2b2f36,#3d434c);border-bottom:6px solid #23262b}
+#cab .pl{position:absolute;top:0;bottom:0;left:0;width:4.5%;background:linear-gradient(90deg,#2b2f36,#454b55)}
+#cab .pr{position:absolute;top:0;bottom:0;right:0;width:4.5%;background:linear-gradient(-90deg,#2b2f36,#454b55)}
+#cab .wiper{position:absolute;left:30%;bottom:22%;width:26%;height:5px;background:#1b1d21;transform-origin:left center;transform:rotate(-8deg);border-radius:3px}
+#cab .dash{position:absolute;left:0;right:0;bottom:0;height:23%;background:linear-gradient(#3c434e,#22262c 40%);border-top:6px solid #555d69;
+  display:flex;align-items:center;gap:18px;padding-left:calc(4.5% + 230px);padding-right:200px}
+.gauge{width:96px;height:96px;border-radius:50%;background:#101215;border:5px solid #8a929c;position:relative;flex:none}
+.gauge .lbl{position:absolute;bottom:14px;width:100%;text-align:center;font-size:11px;color:#ccc}
+.gauge .needle{position:absolute;left:50%;top:50%;width:4px;height:38px;margin-left:-2px;background:#ff5252;transform-origin:50% 0;border-radius:2px}
+.lamps{display:flex;gap:8px;flex-wrap:wrap;max-width:240px}
+.lamp{font-size:14px;padding:6px 8px;border-radius:6px;background:#333;color:#777;border:2px solid #555}
+.lamp.on{background:#ffd54f;color:#332;border-color:#fff3c4}
+.lamp.on.green{background:#66e07f;border-color:#d4ffdc}
+#cabClock{font-size:22px;color:#9effa8;background:#0b0f0b;padding:6px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
+
+/* ---------- 結果 ---------- */
+#result{display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:40}
+#result .card{background:#fff;color:#123;border-radius:28px;padding:24px 34px;min-width:min(520px,90vw);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#result h2{margin:0 0 6px;font-size:40px}
+#result .stars{font-size:54px;letter-spacing:6px;color:#ffb300;min-height:64px}
+#result .detail{font-size:22px;line-height:1.7}
+#result .score{font-size:46px;font-weight:700;color:#1d4d7a}
+#result .row{display:flex;gap:16px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+#result .row button{font-size:24px;font-weight:700;border-radius:18px;padding:12px 26px;min-height:64px;color:#fff;background:#1d7ad1;box-shadow:0 5px 0 #11508a}
+#result .row button.sub{background:#8a939c;box-shadow:0 5px 0 #5e656c}
+
+/* ---------- Lv3 パネル ---------- */
+#panel{position:fixed;inset:0;pointer-events:none;z-index:15}
+#panel>*{pointer-events:auto}
+.lever{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-44%);width:186px;background:var(--ui-bg);border-radius:20px;padding:10px 10px 10px 34px;touch-action:none}
+.lever .cur{text-align:center;font-size:30px;font-weight:700;margin-bottom:6px;border-radius:12px;padding:4px 0;color:#123}
+.lever .track{position:relative;touch-action:none}
+.lever .row{height:46px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;border-radius:10px;margin:2px 0;
+  background:rgba(255,255,255,.08);position:relative;cursor:pointer}
+.lever .row.P{color:#9cc4ff}.lever .row.N{color:#fff}.lever .row.B{color:#ffc08a}.lever .row.EB{color:#ff8a80}
+.lever .row.sel{color:#123}
+.lever .row.sel.P{background:var(--power)}.lever .row.sel.N{background:var(--neutral)}.lever .row.sel.B{background:var(--brake)}.lever .row.sel.EB{background:var(--eb);color:#fff}
+.lever .knob{position:absolute;left:-24px;width:30px;height:14px;background:linear-gradient(#f4f4f4,#9aa3ad);border-radius:7px;box-shadow:0 2px 4px rgba(0,0,0,.5);
+  pointer-events:none;transition:top .08s}
+.speedo{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));width:220px;height:220px;background:var(--ui-bg);border-radius:50%;padding:6px}
+.speedo canvas{width:208px;height:208px;display:block}
+.dist{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ui-bg);border-radius:16px;padding:4px 20px;text-align:center;min-width:230px}
+.dist .l{font-size:16px}.dist .n{font-size:36px;font-weight:700;font-variant-numeric:tabular-nums}
+.dist.near .n{color:#ffd54f}
+.limit{position:fixed;right:calc(212px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center}
+.limit .sign{width:76px;height:76px;border-radius:50%;background:#fff;border:9px solid #e53935;color:#111;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.limit .sign.over{animation:blink .4s infinite alternate}
+.limit .next{background:var(--ui-bg);padding:6px 12px;border-radius:12px;font-size:16px;text-align:center}
+/* ---------- Lv2 パネル ---------- */
+.lv2pad{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-42%);width:200px;display:flex;flex-direction:column;gap:14px;
+  background:var(--ui-bg);border-radius:24px;padding:14px}
+.lv2pad .b{min-height:104px;border-radius:20px;font-size:30px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:rgba(255,255,255,.12);color:#fff;border:4px solid transparent;touch-action:none}
+.lv2pad .b .ic{font-size:26px;line-height:1}
+.lv2pad .b.P{color:#9cc4ff}.lv2pad .b.B{color:#ffc08a}
+.lv2pad .b.sel{border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+.lv2pad .b.sel.P{background:var(--power);color:#fff}.lv2pad .b.sel.N{background:var(--neutral);color:#123}.lv2pad .b.sel.B{background:var(--brake);color:#123}
+.lv2info{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(84px + env(safe-area-inset-top));width:min(300px,calc(50vw - 150px));background:var(--ui-bg);border-radius:20px;padding:10px 18px 14px}
+.lv2info .lbl{font-size:17px;margin:4px 0}
+.lv2info .bar{height:22px;border-radius:11px;background:#33404f;overflow:hidden}
+.lv2info .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#57d17a,#3b8bff);border-radius:11px}
+.lv2info .route{position:relative;height:40px;border-radius:8px;background:#5b5650;margin:6px 12px 0}
+.lv2info .route .y,.lv2info .route .r{position:absolute;top:0;bottom:0;width:10px;margin-left:-5px}
+.lv2info .route .y{background:#ffd600}.lv2info .route .r{background:#e53935}
+.lv2info .route .me{position:absolute;top:2px;font-size:28px;line-height:1;margin-left:-28px;transform:scaleX(-1)}
+@keyframes blink{from{transform:scale(1)}to{transform:scale(1.15);background:#ffcdd2}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="cab" class="hidden">
+  <div class="top"></div><div class="pl"></div><div class="pr"></div><div class="wiper"></div>
+  <div class="dash">
+    <div class="gauge"><div class="needle" id="bcNeedle"></div><div class="lbl">ブレーキ</div></div>
+    <div id="cabClock">--:--:--</div>
+    <div class="lamps"><span class="lamp green" id="lampDoor">ドア しまった</span><span class="lamp" id="lampPow">ちから</span><span class="lamp" id="lampBrk">ブレーキ</span></div>
+  </div>
+</div>
+
+<div id="hud" class="layer hidden">
+  <button id="viewBtn" class="btn">👁 してん</button>
+  <button id="menuBtn" class="btn">もどる</button>
+  <div id="stationBar"><span id="stLabel">つぎは</span><b id="stName">-</b></div>
+  <div id="msg" class="hidden"></div>
+</div>
+<div id="panel"></div>
+<div id="fade"></div>
+
+<div id="title" class="layer">
+  <h1>でんしゃの うんてんし</h1>
+  <div class="sub">ゆめみ線（せん） ・ レベルを えらんでね</div>
+  <div id="levels"></div>
+</div>
+
+<div id="result" class="layer hidden">
+  <div class="card">
+    <h2 id="rTitle">ていしゃ！</h2>
+    <div class="stars" id="rStars"></div>
+    <div class="detail" id="rDetail"></div>
+    <div class="row" id="rButtons"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* =========================================================
+   定数・ユーティリティ
+   ========================================================= */
+const FIXED = 1/120;          // 物理の固定ステップ（60Hz/120Hzどちらでも同じ結果）
+const MAX_DT = 1/30;          // 1フレームの最大dt
+const VMAX = 80/3.6;          // 最高速度 80km/h
+const CAR_LEN = 20, CAR_GAP = 0.5, TRAIN_LEN = CAR_LEN*2 + CAR_GAP;
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b)=>Math.min(b,Math.max(a,x));
+const bump = x => { x=Math.abs(x); return x>=1?0:0.5+0.5*Math.cos(Math.PI*x); };
+function rng(seed){ return ()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }; }
+
+// 看板の文字用にフォントを先に読み込む（最大2.5秒待つ）
+try{ await Promise.race([document.fonts.load('700 40px "BIZ UDPGothic"'), new Promise(r=>setTimeout(r,2500))]); }catch(e){}
+
+/* =========================================================
+   コース（架空の路線「ゆめみ線」）
+   ========================================================= */
+const CTRL = [[-40,0],[0,0],[300,0],[600,30],[850,150],[1050,330],[1250,450],[1550,480],[1850,420],[2100,300],[2350,250],[2650,260],[2900,262],[2960,262]];
+const curve = new THREE.CatmullRomCurve3(CTRL.map(([x,z])=>new THREE.Vector3(x,0,z)), false, 'centripetal');
+curve.arcLengthDivisions = 6000;
+const L = Math.floor(curve.getLength());
+// 1mごとのテーブル（位置・接線）を前計算して毎フレーム高速に引く
+const TAB_X = new Float32Array(L+1), TAB_Z = new Float32Array(L+1), TAB_TX = new Float32Array(L+1), TAB_TZ = new Float32Array(L+1);
+for(let i=0;i<=L;i++){
+  const u=i/L, p=curve.getPointAt(u), t=curve.getTangentAt(u);
+  TAB_X[i]=p.x; TAB_Z[i]=p.z; const n=Math.hypot(t.x,t.z); TAB_TX[i]=t.x/n; TAB_TZ[i]=t.z/n;
+}
+/** 距離sの位置フレーム：位置x,z と接線tx,tz と左向き法線nx,nz */
+function frame(s){
+  s=clamp(s,0,L); const i=Math.min(L-1,Math.floor(s)), f=s-i;
+  const x=TAB_X[i]+(TAB_X[i+1]-TAB_X[i])*f, z=TAB_Z[i]+(TAB_Z[i+1]-TAB_Z[i])*f;
+  let tx=TAB_TX[i]+(TAB_TX[i+1]-TAB_TX[i])*f, tz=TAB_TZ[i]+(TAB_TZ[i+1]-TAB_TZ[i])*f; const n=Math.hypot(tx,tz); tx/=n; tz/=n;
+  return {x,z,tx,tz,nx:tz,nz:-tx}; // 左 = up × T
+}
+function worldAt(s,d=0,y=0,out=new THREE.Vector3()){ const f=frame(s); return out.set(f.x+f.nx*d, y, f.z+f.nz*d); }
+
+const COURSE = {
+  name:'ゆめみ線',
+  length:L,
+  stations:[
+    {name:'あおばだい', kanji:'青葉台', s:150},
+    {name:'かわべこうえん', kanji:'川辺公園', s:1640},
+    {name:'もりのさと', kanji:'森の里', s:L-170},
+  ],
+  bridge:{s0:470, s1:590},
+  tunnel:{s0:2010, s1:2260},
+  limits:[ {from:700, to:1300, kmh:60}, {from:1950, to:2350, kmh:65} ],
+};
+COURSE.bridge.mid=(COURSE.bridge.s0+COURSE.bridge.s1)/2;
+COURSE.tunnel.mid=(COURSE.tunnel.s0+COURSE.tunnel.s1)/2;
+function limitAt(s){ // 先頭が区間に入ってから、最後尾が出るまで
+  let lim=80; for(const z of COURSE.limits){ if(s>=z.from && s-TRAIN_LEN<=z.to) lim=Math.min(lim,z.kmh); } return lim;
+}
+function nextLimit(s){ for(const z of COURSE.limits){ if(z.from>s && z.from-s<350) return z; } return null; }
+
+/* =========================================================
+   レンダラー・シーン
+   ========================================================= */
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+const scene=new THREE.Scene();
+const SKY=new THREE.Color('#9fd3f7');
+scene.background=SKY; scene.fog=new THREE.Fog(SKY, 350, 1700);
+const camera=new THREE.PerspectiveCamera(60,1,0.3,4000);
+scene.add(new THREE.HemisphereLight('#e8f4ff','#5d7a3a',1.1));
+const sun=new THREE.DirectionalLight('#fff6e0',1.6); sun.position.set(-400,600,300); scene.add(sun);
+function resize(){ const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize();
+
+const M = (c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c, side:THREE.DoubleSide},o));
+
+/** 線路に沿って断面profile [[d(左が+),y],...] を押し出す */
+function sweep(sList, profile, mat, skip){
+  const pos=[], idx=[], sv=[], dv=[];
+  let cols=0;
+  sList.forEach((s,r)=>{ const p=typeof profile==='function'?profile(s):profile; cols=p.length; const f=frame(s);
+    for(const [d,y] of p){ pos.push(f.x+f.nx*d, y, f.z+f.nz*d); dv.push(d);} sv.push(s); });
+  const rows=sList.length;
+  for(let r=0;r<rows-1;r++) for(let c=0;c<cols-1;c++){
+    if(skip && skip(sv[r],sv[r+1],dv[r*cols+c],dv[r*cols+c+1])) continue;
+    const a=r*cols+c,b=a+1,cc=a+cols,dd=cc+1; idx.push(a,cc,b, b,cc,dd);
+  }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+  const m=new THREE.Mesh(g,mat); scene.add(m); return m;
+}
+const range=(a,b,step)=>{ const r=[]; for(let s=a;s<b;s+=step) r.push(s); r.push(b); return r; };
+
+/* ---- 地面（川の谷つき）---- */
+const RIVER_P = frame(COURSE.bridge.mid); // 川は橋の中央で線路と直交
+function riverDist(x,z){ return Math.abs((x-RIVER_P.x)*RIVER_P.tx + (z-RIVER_P.z)*RIVER_P.tz); }
+function valley(x,z){ return 9*bump(riverDist(x,z)/52); }
+{
+  const cx=1450, cz=200, W=4600, H=3400;
+  const g=new THREE.PlaneGeometry(W,H,230,170); g.rotateX(-Math.PI/2);
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){ const x=p.getX(i)+cx, z=p.getZ(i)+cz; p.setXYZ(i,x,-0.3-valley(x,z),z); }
+  g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,M('#7cb85a',{side:THREE.FrontSide})));
+  const water=new THREE.Mesh(new THREE.PlaneGeometry(30,3600),M('#3f8fd6')); water.rotation.x=-Math.PI/2;
+  water.rotation.z=Math.atan2(-RIVER_P.nx,-RIVER_P.nz); // 長辺を川の向きへ
+  water.position.set(RIVER_P.x,-7.2,RIVER_P.z); scene.add(water);
+}
+
+/* ---- 線路 ---- */
+const ALL=range(0,L,2);
+sweep(ALL,[[-1.9,-0.3],[-1.25,0.05],[1.25,0.05],[1.9,-0.3]],M('#9b958c'));
+for(const g of [-0.5335,0.5335]) sweep(ALL,[[g-0.035,0.05],[g-0.035,0.2],[g+0.035,0.2],[g+0.035,0.05]],M('#5e5a57'));
+{
+  const n=Math.floor(L/0.65), geo=new THREE.BoxGeometry(2.1,0.14,0.22);
+  const im=new THREE.InstancedMesh(geo,M('#6d5a48',{side:THREE.FrontSide}),n); const o=new THREE.Object3D();
+  for(let i=0;i<n;i++){ const s=i*0.65, f=frame(s); o.position.set(f.x,0.06,f.z); o.rotation.set(0,Math.atan2(f.tx,f.tz),0); o.updateMatrix(); im.setMatrixAt(i,o.matrix); }
+  scene.add(im);
+}
+/* ---- 鉄橋 ---- */
+{
+  const {s0,s1}=COURSE.bridge, S=range(s0,s1,2);
+  for(const d of [-2.1,2.1]) sweep(S,[[d-0.15,-1.8],[d-0.15,0.7],[d+0.15,0.7],[d+0.15,-1.8]],M('#c0392b'));
+  sweep(S,[[-2.2,-1.8],[2.2,-1.8]],M('#8e2b20'));
+  // トラス（斜め材）
+  const mat=M('#d9473a'), geo=new THREE.BoxGeometry(0.25,0.25,1);
+  for(const d of [-2.25,2.25]) for(let s=s0;s<s1-6;s+=6){
+    const a=worldAt(s,d,0.7), b=worldAt(s+6,d,4.2), c=worldAt(s+6,d,0.7), e=worldAt(s+12>s1?s1:s+12,d,0.7);
+    for(const [p,q] of [[a,b],[b,c],[b, worldAt(Math.min(s+12,s1),d,4.2)]]){ if(q.distanceTo(p)<0.1)continue;
+      const m=new THREE.Mesh(geo,mat); m.position.copy(p).add(q).multiplyScalar(0.5); m.scale.z=p.distanceTo(q); m.lookAt(q); scene.add(m); }
+  }
+  for(let s=s0+18;s<s1-5;s+=24){ const f=frame(s); const pier=new THREE.Mesh(new THREE.BoxGeometry(5,9,2.5),M('#b8b2a7',{side:THREE.FrontSide}));
+    pier.position.set(f.x,-6.3,f.z); pier.rotation.y=Math.atan2(f.tx,f.tz); scene.add(pier); }
+}
+/* ---- トンネルと山 ---- */
+const ARCH=[]; { ARCH.push([-4.4,-0.3],[-4.4,2.2]); for(let i=1;i<12;i++){ const a=Math.PI-i*Math.PI/12; ARCH.push([4.4*Math.cos(a),2.2+4.4*Math.sin(a)]); } ARCH.push([4.4,2.2],[4.4,-0.3]); }
+{
+  const {s0,s1,mid}=COURSE.tunnel, half=(s1-s0)/2, Ra=half+90, Rd=150, W=5.2, H=78;
+  sweep(range(s0,s1,3),ARCH,M('#4c4a48'));
+  sweep(range(s0,s1,3),[[-4.4,-0.29],[4.4,-0.29]],M('#3a3836')); // 床
+  // トンネル内の照明
+  const lg=new THREE.BoxGeometry(0.4,0.25,1.2), lm=new THREE.MeshBasicMaterial({color:'#fff1b8'});
+  for(let s=s0+10;s<s1;s+=22){ const p=worldAt(s,3.6,4.6); const m=new THREE.Mesh(lg,lm); m.position.copy(p); m.rotation.y=Math.atan2(frame(s).tx,frame(s).tz); scene.add(m); }
+  // 山：線路にそったロフト。トンネル外の線路部分は切り通しに
+  const D=[]; for(let d=-Rd; d<-W-0.4; d+=7) D.push(d); D.push(-W-0.3,-W); for(let d=-W+1.3; d<W; d+=1.3) D.push(d); D.push(W,W+0.3); for(let d=W+0.4+((Rd-W-0.4)%7); d<=Rd+0.01; d+=7) D.push(d);
+  const inT=s=>Math.abs(s-mid)<=half+1e-6;
+  const S=[]; for(let s=mid-Ra; s<s0; s+=5) S.push(s); S.push(s0-0.05,s0); for(let s=s0+5;s<s1;s+=5) S.push(s); S.push(s1,s1+0.05); for(let s=s1+5;s<=mid+Ra;s+=5) S.push(s);
+  const h=(s,d)=>{ let y=H*bump((s-mid)/Ra)*bump(d/Rd)*(0.85+0.15*Math.sin(d*0.05+s*0.03)); if(Math.abs(d)<=W+1e-6){ y=inT(s)?Math.max(y,8):0; } return y-0.3; };
+  sweep(S, s=>D.map(d=>[d,h(s,d)]), M('#5f9d48'), (sa,sb,da,db)=>Math.abs(da)<=W+1e-6&&Math.abs(db)<=W+1e-6&&!(inT(sa)&&inT(sb)));
+  // 坑口（入口の壁）
+  for(const [sp,dir] of [[s0,-1],[s1,1]]){
+    const top=h(sp,0)+0.5;
+    const sh=new THREE.Shape(); sh.moveTo(-W-0.5,-0.3); sh.lineTo(W+0.5,-0.3); sh.lineTo(W+0.5,top); sh.lineTo(-W-0.5,top); sh.closePath();
+    const hole=new THREE.Path(); hole.moveTo(ARCH[0][0],ARCH[0][1]); for(const [x,y] of ARCH.slice(1)) hole.lineTo(x,y); hole.closePath(); sh.holes.push(hole);
+    const g=new THREE.ShapeGeometry(sh,8); const p=g.attributes.position; const f=frame(sp+dir*0.02);
+    for(let i=0;i<p.count;i++){ const d=-p.getX(i), y=p.getY(i); p.setXYZ(i,f.x+f.nx*d,y,f.z+f.nz*d); }
+    g.computeVertexNormals(); scene.add(new THREE.Mesh(g,M('#8c8a80')));
+    const ring=new THREE.Shape(); ring.moveTo(-5.6,-0.3); ring.lineTo(5.6,-0.3); ring.lineTo(5.6,2.2); ring.absarc(0,2.2,5.6,0,Math.PI,false); ring.closePath(); ring.holes.push(hole);
+    const g2=new THREE.ShapeGeometry(ring,12); const p2=g2.attributes.position; const f2=frame(sp+dir*0.08);
+    for(let i=0;i<p2.count;i++){ const d=-p2.getX(i), y=p2.getY(i); p2.setXYZ(i,f2.x+f2.nx*d,y,f2.z+f2.nz*d); }
+    g2.computeVertexNormals(); scene.add(new THREE.Mesh(g2,M('#c9c6bc')));
+  }
+}
+/* ---- 看板などのテクスチャ ---- */
+function canvasTex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; }
+const FONT='"BIZ UDPGothic", sans-serif';
+/** 線路わきに板を立てる。face:'track'=線路側を向く / 'oncoming'=来る列車の方を向く */
+function board(s,d,y,w,h,tex,face){
+  const f=frame(s); const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide,transparent:true,alphaTest:0.5}));
+  m.position.set(f.x+f.nx*d,y,f.z+f.nz*d);
+  const up=new THREE.Vector3(0,1,0), z = face==='track'? new THREE.Vector3(-Math.sign(d)*f.nx,0,-Math.sign(d)*f.nz) : new THREE.Vector3(-f.tx,0,-f.tz);
+  const x=new THREE.Vector3().crossVectors(up,z); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,z)); scene.add(m); return m;
+}
+function pole(s,d,h,color='#777'){ const p=worldAt(s,d,h/2); const m=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,h,8),M(color,{side:THREE.FrontSide})); m.position.copy(p); scene.add(m); return m; }
+
+/* ---- 駅 ---- */
+COURSE.stations.forEach((st,i)=>{
+  const a=st.s-62, b=st.s+14, S=range(a,b,2);
+  sweep(S,[[1.65,-0.3],[1.65,1.1],[6.8,1.1],[6.8,-0.3]],M('#cfc8bb'));
+  sweep(S,[[1.66,1.11],[2.3,1.11]],M('#f1d23a'));         // 点字ブロックっぽい黄色
+  sweep(range(a+4,b-4,2),[[2.6,4.6],[7.2,5.0]],M('#9fb0c2')); // 屋根
+  for(let s=a+6;s<b-4;s+=10) pole(s,4.8,4.7,'#8b97a3');
+  const tex=canvasTex(1024,256,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.fillStyle='#2d7d4f'; g.fillRect(0,h-46,w,46);
+    g.fillStyle='#123'; g.textAlign='center'; g.font=`700 104px ${FONT}`; g.fillText(st.name,w/2,118);
+    g.font=`700 44px ${FONT}`; g.fillText(st.kanji,w/2,172);
+    g.fillStyle='#fff'; g.font=`700 30px ${FONT}`; const prv=COURSE.stations[i-1], nxt=COURSE.stations[i+1];
+    g.textAlign='left'; if(prv) g.fillText('← '+prv.name,20,h-12); g.textAlign='right'; if(nxt) g.fillText(nxt.name+' →',w-20,h-12); });
+  for(const off of [-40,-12]){ board(st.s+off,5.2,3.0,5,1.25,tex,'track'); pole(st.s+off-2.2,5.25,2.4); pole(st.s+off+2.2,5.25,2.4); }
+  // 駅舎
+  const f=frame(st.s-25); const bld=new THREE.Mesh(new THREE.BoxGeometry(14,6,9),M('#e8dcc6',{side:THREE.FrontSide}));
+  bld.position.set(f.x+f.nx*13,2.7,f.z+f.nz*13); bld.rotation.y=Math.atan2(f.tx,f.tz); scene.add(bld);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(15,0.8,10),M('#a2493b',{side:THREE.FrontSide})); roof.position.copy(bld.position).setY(6.1); roof.rotation.copy(bld.rotation); scene.add(roof);
+});
+
+/* ---- 木・家・電柱（シード乱数で毎回同じ）---- */
+{
+  const R=rng(7), near=(x,z,r)=>{ for(let s=0;s<=L;s+=8){ if(Math.hypot(TAB_X[s]-x,TAB_Z[s]-z)<r) return true; } return false; };
+  const tm=COURSE.tunnel, tp=frame(tm.mid), trees=[], houses=[];
+  for(let i=0;i<2600 && trees.length<900;i++){
+    const s=R()*L, f=frame(s), d=(R()<0.5?-1:1)*(14+R()*R()*380), x=f.x+f.nx*d, z=f.z+f.nz*d;
+    if(riverDist(x,z)<40) continue; if(Math.hypot(x-tp.x,z-tp.z)<260) continue; if(near(x,z,13)) continue;
+    if(COURSE.stations.some(st=>{const q=frame(st.s-25);return Math.hypot(q.x-x,q.z-z)<45;})){ if(R()<0.6 && Math.abs(d)<120) houses.push([x,z,R()]); continue; }
+    trees.push([x,z,0.7+R()*0.8]);
+  }
+  // 山の上の木
+  for(let i=0;i<260;i++){ const s=tm.mid+(R()*2-1)*(tm.s1-tm.s0)/2*1.4, f=frame(s), d=(R()<0.5?-1:1)*(12+R()*120);
+    const y=78*bump((s-tm.mid)/((tm.s1-tm.s0)/2+90))*bump(d/150)*0.85-0.5; trees.push([f.x+f.nx*d,f.z+f.nz*d,0.8+R()*0.6,y]); }
+  const cone=new THREE.ConeGeometry(3,9,7), trunk=new THREE.CylinderGeometry(0.4,0.5,2.4,6);
+  const ic=new THREE.InstancedMesh(cone,M('#3f7f3a',{side:THREE.FrontSide}),trees.length), it=new THREE.InstancedMesh(trunk,M('#6b4a2f',{side:THREE.FrontSide}),trees.length);
+  const o=new THREE.Object3D();
+  trees.forEach(([x,z,k,y=0],i)=>{ const gy=y-valley(x,z); o.position.set(x,gy+(2.4+4.5)*k,z); o.scale.setScalar(k); o.rotation.set(0,0,0); o.updateMatrix(); ic.setMatrixAt(i,o.matrix);
+    o.position.set(x,gy+1.2*k,z); o.updateMatrix(); it.setMatrixAt(i,o.matrix); });
+  scene.add(ic,it);
+  const cols=['#f3e7d3','#dfe8f0','#f6d9c6','#e5f0d8'];
+  houses.forEach(([x,z,r])=>{ const w=7+r*5, b=new THREE.Mesh(new THREE.BoxGeometry(w,5+r*3,8),M(cols[Math.floor(r*4)],{side:THREE.FrontSide}));
+    b.position.set(x,2.5+r*1.5,z); b.rotation.y=r*6; scene.add(b);
+    const rf=new THREE.Mesh(new THREE.ConeGeometry(w*0.8,3,4),M(r<0.5?'#c0573e':'#46627e',{side:THREE.FrontSide})); rf.position.set(x,5+r*3+1.5,z); rf.rotation.y=r*6+Math.PI/4; scene.add(rf); });
+  // 電柱（架線柱）
+  const pg=new THREE.CylinderGeometry(0.12,0.15,6.5,6), arm=new THREE.BoxGeometry(0.12,0.12,3.2);
+  const poles=[]; for(let s=10;s<L;s+=40){ if(s>COURSE.tunnel.s0-6&&s<COURSE.tunnel.s1+6) continue; poles.push(s); }
+  const ip=new THREE.InstancedMesh(pg,M('#8d8d8d',{side:THREE.FrontSide}),poles.length), ia=new THREE.InstancedMesh(arm,M('#6d6d6d',{side:THREE.FrontSide}),poles.length);
+  poles.forEach((s,i)=>{ const f=frame(s), d=-2.9; const by=(s>COURSE.bridge.s0&&s<COURSE.bridge.s1)?0.7:-0.3;
+    o.scale.setScalar(1); o.rotation.set(0,Math.atan2(f.tx,f.tz),0); o.position.set(f.x+f.nx*d,by+3.25,f.z+f.nz*d); o.updateMatrix(); ip.setMatrixAt(i,o.matrix);
+    o.position.set(f.x+f.nx*(d+1.5),by+6.2,f.z+f.nz*(d+1.5)); o.rotation.set(0,Math.atan2(f.nx,f.nz),0); o.updateMatrix(); ia.setMatrixAt(i,o.matrix); });
+  scene.add(ip,ia);
+  sweep(range(0,L,4),[[0,5.9],[0,5.96]],new THREE.MeshBasicMaterial({color:'#333',side:THREE.DoubleSide})); // 架線
+}
+
+/* =========================================================
+   車両（箱型2両・架空の塗装：クリーム＋さんご色の帯）
+   ========================================================= */
+function makeCar(front){
+  const g=new THREE.Group(), body=M('#f4efe2',{side:THREE.FrontSide});
+  const add=(geo,mat,x,y,z)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); g.add(m); return m; };
+  add(new THREE.BoxGeometry(2.9,2.9,CAR_LEN),body,0,2.6,0);
+  add(new THREE.BoxGeometry(2.7,0.25,CAR_LEN-0.4),M('#b9bcc0',{side:THREE.FrontSide}),0,4.15,0);
+  add(new THREE.BoxGeometry(2.94,0.85,CAR_LEN-1.4),M('#2b3d55',{side:THREE.FrontSide}),0,3.15,0); // 窓帯
+  add(new THREE.BoxGeometry(2.95,0.28,CAR_LEN+0.02),M('#ff7a59',{side:THREE.FrontSide}),0,2.25,0); // 帯
+  add(new THREE.BoxGeometry(2.95,0.1,CAR_LEN+0.02),M('#ffc94a',{side:THREE.FrontSide}),0,2.02,0);
+  for(const z of [-6.5,0,6.5]) for(const x of [-1.475,1.475]) add(new THREE.BoxGeometry(0.04,2.2,1.3),M('#c9c3b5',{side:THREE.FrontSide}),x,2.35,z); // ドア
+  for(const z of [-6.5,6.5]){ add(new THREE.BoxGeometry(2.2,0.6,2.6),M('#2a2a2a',{side:THREE.FrontSide}),0,0.75,z); }
+  add(new THREE.BoxGeometry(2.4,0.5,9),M('#3a3a3a',{side:THREE.FrontSide}),0,0.95,0); // 床下機器
+  if(front){
+    const fz=CAR_LEN/2+0.01;
+    add(new THREE.BoxGeometry(2.3,1.1,0.05),M('#1a2a3a',{side:THREE.FrontSide}),0,3.15,fz);
+    add(new THREE.BoxGeometry(1.4,0.3,0.05),new THREE.MeshBasicMaterial({color:'#ffa726'}),0,3.95,fz+0.01); // 行先表示
+    for(const x of [-0.95,0.95]) add(new THREE.BoxGeometry(0.4,0.22,0.05),new THREE.MeshBasicMaterial({color:'#fffbe6'}),x,1.75,fz+0.01);
+  } else {
+    // パンタグラフ
+    const pm=M('#555',{side:THREE.FrontSide});
+    const a=add(new THREE.BoxGeometry(0.08,0.08,2.2),pm,0,4.75,-5); a.rotation.x=0.5;
+    const b=add(new THREE.BoxGeometry(0.08,0.08,2.2),pm,0,4.75,-5); b.rotation.x=-0.5;
+    add(new THREE.BoxGeometry(1.8,0.06,0.15),pm,0,5.25,-5);
+  }
+  scene.add(g); return g;
+}
+const cars=[makeCar(true),makeCar(false)];
+const _v1=new THREE.Vector3(), _v2=new THREE.Vector3();
+function placeTrain(s){
+  const off=[0, CAR_LEN+CAR_GAP];
+  cars.forEach((car,i)=>{ const fr=s-off[i]-3.5, rr=s-off[i]-16.5; worldAt(fr,0,0,_v1); worldAt(rr,0,0,_v2);
+    car.position.copy(_v1).add(_v2).multiplyScalar(0.5); car.position.y=COURSE_Y(s)+0; car.lookAt(_v1.x,car.position.y,_v1.z); });
+}
+const COURSE_Y=()=>0; // Lv4（勾配）で拡張する場所
+
+/* =========================================================
+   レベル定義（パネル・採点・表示補助を差し替える）
+   ========================================================= */
+const LEVELS = [
+  {id:1, name:'たのしく',   desc:'「すすむ」「とまる」の ボタン 2つ', ready:false},
+  {id:2, name:'できるかな', desc:'3だんレバー と きいろ・あかの おび', ready:true, create:createLevel2},
+  {id:3, name:'じょうずに', desc:'ワンハンドル・そくどけい・せいげんそくど', ready:true, create:createLevel3},
+  {id:4, name:'ほんかく',   desc:'ツーハンドル・しんごう・じこくひょう', ready:false},
+];
+
+/* ---- レベル2：できるかな ---- */
+// 3段レバー（すすむ・そのまま・とまる）。きいろの帯で「とまる」にすると、あかの帯でとまる。±5mで合格
+function createLevel2(game){
+  const CAP=50/3.6;                  // 「すすむ」は 50km/h まで（自動でおさえる）
+  const A_GO=0.6, A_STOP=-0.75;
+  const NOTCHES=[
+    {id:'GO',   label:'すすむ',   type:'P', icon:'▲'},
+    {id:'KEEP', label:'そのまま', type:'N', icon:'●'},
+    {id:'STOP', label:'とまる',   type:'B', icon:'▼'},
+  ];
+  let idx=2;
+  const root=$('panel'); root.innerHTML='';
+
+  // 「とまる」で 50km/h から止まるまでの距離を、実際の物理と同じ計算で求めて黄色の帯の位置にする
+  let v=CAP, d=0; while(v>0){ const a=A_STOP-(0.012+0.00018*v*v); v=Math.max(0,v+a*FIXED); d+=v*FIXED; }
+  const BRAKE_DIST=d;
+  const markers=COURSE.stations.slice(1).map(st=>({station:st.name, yellow:st.s-BRAKE_DIST, red:st.s}));
+
+  // --- 3つの大きいボタン ---
+  const box=document.createElement('div'); box.className='lv2pad';
+  box.innerHTML=NOTCHES.map((n,i)=>`<button class="b ${n.type}" data-notch="${n.id}" data-i="${i}"><span class="ic">${n.icon}</span>${n.label}</button>`).join('');
+  root.appendChild(box);
+  const btns=[...box.querySelectorAll('button')];
+  function set(i,fromUser=true){ i=clamp(i,0,2); if(i===idx) return; idx=i; if(fromUser) Sound.click(); refresh(); }
+  function refresh(){ btns.forEach((b,i)=>b.classList.toggle('sel',i===idx)); }
+  btns.forEach((b,i)=>b.addEventListener('pointerdown',e=>{ e.preventDefault(); set(i); }));
+  const onKey=e=>{ if(e.key==='ArrowUp'||e.key==='w') set(idx-1); if(e.key==='ArrowDown'||e.key==='s') set(idx+1); };
+  addEventListener('keydown',onKey);
+
+  // --- かんたん表示：はやさのメーター（数字なし）と、えきまでの道のり ---
+  const info=document.createElement('div'); info.className='lv2info';
+  info.innerHTML=`<div class="lbl">はやさ</div><div class="bar"><i></i></div><div class="lbl">えき まで</div><div class="route"><span class="y"></span><span class="r"></span><b class="me">🚃</b></div>`;
+  root.appendChild(info);
+  const barI=info.querySelector('.bar i'), route=info.querySelector('.route'), yEl=route.querySelector('.y'), rEl=route.querySelector('.r'), me=route.querySelector('.me');
+
+  // --- 線路の上の帯 ---
+  const aids=[];
+  const band=(s,len,color)=>{ const m=sweep(range(s-len/2,s+len/2,0.5),[[-1.6,0.23],[1.6,0.23]],new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide})); aids.push(m); };
+  const signTex=(txt,bg,fg)=>canvasTex(256,256,(g,w,h)=>{ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle='#111'; g.lineWidth=12; g.strokeRect(6,6,w-12,h-12);
+    g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle'; g.font=`700 76px ${FONT}`; g.fillText(txt,w/2,h/2+4); });
+  const yTex=signTex('とまる','#ffd600','#111'), rTex=signTex('ここ','#e53935','#fff');
+  markers.forEach(m=>{
+    band(m.yellow,6,'#ffd600');
+    band(m.red,1.2,'#e53935');
+    aids.push(board(m.yellow,-2.6,3.2,1.4,1.4,yTex,'oncoming'), pole(m.yellow,-2.6,2.5,'#333'));
+    aids.push(board(m.red,2.35,2.6,1.0,1.0,rTex,'oncoming'), pole(m.red,2.35,2.1,'#333'));
+  });
+
+  refresh();
+  return {
+    get notch(){ return NOTCHES[idx].id; },
+    notches:NOTCHES.map(n=>n.id),
+    setNotch(id){ const i=NOTCHES.findIndex(n=>n.id===id); if(i>=0) set(i,false); },
+    resetNotch(){ this.setNotch('STOP'); },
+    readyMsg:'「すすむ」を おして しゅっぱつ！',
+    markers,
+    tolerance:5,
+    accel(v){ const t=NOTCHES[idx].type;
+      if(t==='P') return v>=CAP? (0.012+0.00018*v*v) - (v-CAP)*2 : A_GO;  // 50km/hで自動的に一定
+      if(t==='N') return v>0? 0.012+0.00018*v*v : 0;                      // そのまま＝はやさを たもつ
+      // きいろの帯を すぎてから「とまる」→ あかの帯に ちかづくよう ブレーキを ちょうせい（0.05〜1.0 m/s²。おそい時は やさしく）
+      const m=markers[game.stopIdx];
+      if(m && v>0 && game.s>=m.yellow-1){ const rem=m.red-game.s; if(rem>0.3){ const need=clamp(v*v/(2*rem),0.05,1.0); return -need+(0.012+0.00018*v*v); } }
+      return A_STOP; },
+    isBraking(){ return NOTCHES[idx].type==='B'; },
+    isPower(){ return NOTCHES[idx].type==='P'; },
+    brakeLevel(){ return NOTCHES[idx].type==='B'?0.55:0; },
+    onDepart(){},
+    tick(){},
+    render(G){
+      barI.style.width=clamp(G.v/CAP*100,0,100)+'%';
+      const m=markers[G.stopIdx]; if(!m) return;
+      const from=COURSE.stations[G.stopIdx].s, span=m.red-from, pct=x=>clamp((x-from)/span*100,0,100)+'%';
+      yEl.style.left=pct(m.yellow); rEl.style.left=pct(m.red); me.style.left=pct(G.s);
+    },
+    message(G){
+      const m=markers[G.stopIdx]; if(!m||G.state!=='run') return null;
+      const toY=m.yellow-G.s;
+      if(NOTCHES[idx].type!=='B'){
+        if(toY<=0 && G.s<m.red+5) return {t:'きいろの おびを すぎたよ！「とまる」を おそう', warn:true};
+        if(toY<120) return {t:'もうすぐ きいろの おび！'};
+      } else if(G.v>0 && toY>40) return {t:'まだ はやいかも。「すすむ」で もうすこし すすもう'};
+      return null;
+    },
+    score(err){
+      const a=Math.abs(err), pass=a<=this.tolerance;
+      const score= a<=1?100: a<=3?90: a<=5?80: a<=15?50:30;
+      const stars= !pass?0: a<=1?3: a<=3?2:1;
+      const lines=[ `あかの おび から <b>${a.toFixed(1)} m</b> ${a<0.05?'':(err>0?'（すぎ）':'（てまえ）')}` ];
+      const title= pass? (a<=1?'ぴったり！':'ごうかく！') : (a<=15?'おしい！':'もういちど ちょうせん！');
+      return {score,pass,stars,lines,title,err};
+    },
+    destroy(){ removeEventListener('keydown',onKey); root.innerHTML=''; aids.forEach(m=>scene.remove(m)); },
+  };
+}
+
+/* ---- レベル3：じょうずに ---- */
+function createLevel3(game){
+  const NOTCHES=[ // 上から順に表示
+    {id:'P3',type:'P',a:0.80},{id:'P2',type:'P',a:0.55},{id:'P1',type:'P',a:0.30},
+    {id:'N',type:'N',a:0},
+    {id:'B1',type:'B',a:-0.22},{id:'B2',type:'B',a:-0.40},{id:'B3',type:'B',a:-0.58},{id:'B4',type:'B',a:-0.76},{id:'B5',type:'B',a:-0.95},
+    {id:'EB',type:'EB',a:-1.40,label:'ひじょう'},
+  ];
+  let idx=NOTCHES.findIndex(n=>n.id==='B5');
+  let overSec=0, ebUsed=false, overNow=false;
+  const root=$('panel'); root.innerHTML='';
+
+  // --- ワンハンドルレバー ---
+  const lev=document.createElement('div'); lev.className='lever';
+  lev.innerHTML=`<div class="cur"></div><div class="track">${NOTCHES.map((n,i)=>`<div class="row ${n.type}" data-notch="${n.id}" data-i="${i}">${n.label||n.id}</div>`).join('')}<div class="knob"></div></div>`;
+  root.appendChild(lev);
+  const track=lev.querySelector('.track'), rows=[...lev.querySelectorAll('.row')], knob=lev.querySelector('.knob'), cur=lev.querySelector('.cur');
+  function set(i,fromUser=true){ i=clamp(i,0,NOTCHES.length-1); if(i===idx) return; idx=i; if(NOTCHES[i].type==='EB') ebUsed=game.state==='run'?true:ebUsed; if(fromUser) Sound.click(); refresh(); }
+  function refresh(){ const n=NOTCHES[idx]; rows.forEach((r,i)=>r.classList.toggle('sel',i===idx));
+    const r=rows[idx]; knob.style.top=(r.offsetTop+r.offsetHeight/2-7)+'px';
+    cur.textContent=n.label||n.id; cur.style.background={P:'var(--power)',N:'var(--neutral)',B:'var(--brake)',EB:'var(--eb)'}[n.type]; cur.style.color=n.type==='EB'?'#fff':'#123'; }
+  const pick=e=>{ const rect=track.getBoundingClientRect(); const y=e.clientY-rect.top; let best=0,bd=1e9; rows.forEach((r,i)=>{const c=r.offsetTop+r.offsetHeight/2; if(Math.abs(c-y)<bd){bd=Math.abs(c-y);best=i;}}); set(best); };
+  track.addEventListener('pointerdown',e=>{ e.preventDefault(); track.setPointerCapture?.(e.pointerId); pick(e); });
+  track.addEventListener('pointermove',e=>{ if(e.buttons||e.pointerType==='touch'){ if(track.hasPointerCapture?.(e.pointerId)) pick(e); } });
+  const onKey=e=>{ if(e.key==='ArrowUp'||e.key==='w') set(idx-1); if(e.key==='ArrowDown'||e.key==='s') set(idx+1); };
+  addEventListener('keydown',onKey);
+
+  // --- 速度計 ---
+  const sp=document.createElement('div'); sp.className='speedo'; sp.innerHTML='<canvas width="416" height="416"></canvas>'; root.appendChild(sp);
+  const sctx=sp.querySelector('canvas').getContext('2d');
+  function drawSpeedo(kmh,lim){
+    const g=sctx, W=416, cx=W/2, cy=W/2, R=190; g.clearRect(0,0,W,W);
+    g.fillStyle='#0e1116'; g.beginPath(); g.arc(cx,cy,R+12,0,Math.PI*2); g.fill();
+    const A0=Math.PI*0.75, A1=Math.PI*2.25, ang=v=>A0+(A1-A0)*clamp(v,0,100)/100;
+    g.lineWidth=16; g.strokeStyle='rgba(229,57,53,.85)'; g.beginPath(); g.arc(cx,cy,R-10,ang(lim),ang(100)); g.stroke();
+    g.fillStyle='#fff'; g.strokeStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font=`700 30px ${FONT}`;
+    for(let v=0;v<=100;v+=5){ const a=ang(v), big=v%10===0; g.lineWidth=big?5:2; g.beginPath(); g.moveTo(cx+Math.cos(a)*(R-(big?30:20)),cy+Math.sin(a)*(R-(big?30:20))); g.lineTo(cx+Math.cos(a)*(R-2),cy+Math.sin(a)*(R-2)); g.stroke();
+      if(v%20===0) g.fillText(v,cx+Math.cos(a)*(R-58),cy+Math.sin(a)*(R-58)); }
+    const a=ang(kmh); g.strokeStyle='#ffca28'; g.lineWidth=9; g.lineCap='round'; g.beginPath(); g.moveTo(cx-Math.cos(a)*20,cy-Math.sin(a)*20); g.lineTo(cx+Math.cos(a)*(R-26),cy+Math.sin(a)*(R-26)); g.stroke();
+    g.fillStyle='#ffca28'; g.beginPath(); g.arc(cx,cy,14,0,Math.PI*2); g.fill();
+    g.fillStyle=kmh>lim+0.5?'#ff6e6e':'#fff'; g.font=`700 64px ${FONT}`; g.fillText(Math.floor(kmh+0.0001),cx,cy+92); g.font=`700 24px ${FONT}`; g.fillStyle='#bbb'; g.fillText('km/h',cx,cy+136);
+  }
+  // --- 停止位置までの距離・制限速度 ---
+  const dist=document.createElement('div'); dist.className='dist'; dist.innerHTML='<div class="l">とまる ところ まで</div><div class="n">-</div>'; root.appendChild(dist);
+  const limEl=document.createElement('div'); limEl.className='limit'; limEl.innerHTML='<div class="next hidden"></div><div class="sign">80</div>'; root.appendChild(limEl);
+  const distN=dist.querySelector('.n'), sign=limEl.querySelector('.sign'), nextEl=limEl.querySelector('.next');
+
+  // --- 線路上の補助表示（停止位置目標・制限速度標識）---
+  const aids=[];
+  const stopTex=canvasTex(256,320,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.strokeStyle='#111'; g.lineWidth=14; g.strokeRect(7,7,w-14,h-14);
+    g.fillStyle='#111'; g.textAlign='center'; g.font=`700 190px ${FONT}`; g.fillText('2',w/2,205); g.font=`700 40px ${FONT}`; g.fillText('とまる',w/2,285); });
+  COURSE.stations.forEach(st=>{ aids.push(board(st.s,2.35,2.6,0.8,1.0,stopTex,'oncoming'), pole(st.s,2.35,2.1,'#333')); });
+  const limTex=k=>canvasTex(256,256,(g,w,h)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(w/2,h/2,120,0,Math.PI*2); g.fill(); g.strokeStyle='#e53935'; g.lineWidth=28; g.beginPath(); g.arc(w/2,h/2,104,0,Math.PI*2); g.stroke();
+    g.fillStyle='#111'; g.textAlign='center'; g.textBaseline='middle'; g.font=`700 110px ${FONT}`; g.fillText(k,w/2,h/2+6); });
+  COURSE.limits.forEach(z=>{ aids.push(board(z.from,-2.6,3.4,1.5,1.5,limTex(z.kmh),'oncoming'), pole(z.from,-2.6,2.7));
+    aids.push(board(z.to,-2.6,3.4,1.5,1.5,limTex(80),'oncoming'), pole(z.to,-2.6,2.7)); });
+
+  refresh();
+  return {
+    get notch(){ return NOTCHES[idx].id; },
+    notches:NOTCHES.map(n=>n.id),
+    setNotch(id){ const i=NOTCHES.findIndex(n=>n.id===id); if(i>=0) set(i,false); },
+    resetNotch(){ this.setNotch('B5'); },
+    readyMsg:'レバーを「P」に して しゅっぱつ！',
+    markers:null,
+    tolerance:2,
+    /** 加速度[m/s²]（走行抵抗は別） */
+    accel(v){ const n=NOTCHES[idx]; if(n.type==='P'){ const k=v<11?1:11/v; return n.a*k; } return n.a; },
+    isBraking(){ const t=NOTCHES[idx].type; return t==='B'||t==='EB'; },
+    isPower(){ return NOTCHES[idx].type==='P'; },
+    brakeLevel(){ const n=NOTCHES[idx]; return n.a<0?-n.a/1.4:0; },
+    onDepart(){ overSec=0; ebUsed=false; },
+    tick(dt,G){ const lim=limitAt(G.s); overNow=G.kmh>lim+1; if(overNow && G.state==='run') overSec+=dt; },
+    render(G){ const lim=limitAt(G.s); drawSpeedo(G.kmh,lim); sign.textContent=lim; sign.classList.toggle('over',overNow);
+      const nl=nextLimit(G.s); nextEl.classList.toggle('hidden',!nl); if(nl) nextEl.innerHTML=`この さき<br><b style="font-size:24px">${nl.kmh}</b>`;
+      const st=G.target; if(st){ const r=st.s-G.s; distN.textContent= r>=100? Math.round(r)+' m' : (r>=-50? r.toFixed(1)+' m' : 'とおりすぎ'); dist.classList.toggle('near',r<300); } },
+    message(G){ if(overNow) return {t:'スピード オーバー！ ブレーキを かけよう', warn:true}; return null; },
+    /** 採点：err = 停止位置のずれ[m]（+ はとおりすぎ） */
+    score(err){
+      const a=Math.abs(err); let base = a<=0.5?100: a<=1?92: a<=2?82: a<=5?55: a<=15?35:20;
+      const pen=Math.min(30,Math.round(overSec*2)) + (ebUsed?10:0);
+      const score=Math.max(0,base-pen), pass=a<=this.tolerance;
+      const stars= !pass?0: score>=90?3: score>=75?2:1;
+      const lines=[ `ずれ：<b>${a.toFixed(2)} m</b> ${a<0.05?'':(err>0?'（すぎ）':'（てまえ）')}` ];
+      if(overSec>0.5) lines.push(`スピードオーバー：${overSec.toFixed(1)} びょう（-${Math.min(30,Math.round(overSec*2))}）`);
+      if(ebUsed) lines.push('ひじょうブレーキ：-10');
+      const title = !pass? (a<=5?'おしい！':'もういちど ちょうせん！') : a<=0.5?'ぴったり！':'ごうかく！';
+      return {score,pass,stars,lines,title,err};
+    },
+    destroy(){ removeEventListener('keydown',onKey); root.innerHTML=''; aids.forEach(m=>{ scene.remove(m); }); },
+  };
+}
+
+/* =========================================================
+   サウンド（短い効果音のみ）
+   ========================================================= */
+const Sound={ ctx:null,
+  unlock(){ if(!this.ctx){ try{ this.ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } this.ctx?.resume?.(); },
+  tone(f,t0,dur,type='sine',vol=0.15){ const c=this.ctx; if(!c) return; const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+    const t=c.currentTime+t0; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.start(t); o.stop(t+dur+0.02); },
+  click(){ this.tone(1800,0,0.04,'square',0.05); },
+  chime(){ this.tone(988,0,0.5); this.tone(784,0.35,0.7); },
+  good(){ [784,988,1175,1568].forEach((f,i)=>this.tone(f,i*0.12,0.35,'triangle',0.12)); },
+};
+addEventListener('pointerdown',()=>Sound.unlock(),{capture:true});
+
+/* =========================================================
+   ゲーム本体
+   ========================================================= */
+const G={ s:COURSE.stations[0].s, v:0, get kmh(){return this.v*3.6;}, level:0, view:'cab', state:'title',
+  stopIdx:0, get target(){ return COURSE.stations[this.stopIdx+1]||null; }, from:0, lastResult:null, results:[], ctl:null, time:0, paused:false, departS:0, fading:false };
+
+function stepPhysics(dt){
+  const ctl=G.ctl; if(!ctl) return;
+  if(G.state==='ready' && ctl.isPower()){ G.state='run'; G.departS=G.s; ctl.onDepart(); Sound.chime(); }
+  if(G.state==='run'){
+    let a=ctl.accel(G.v);
+    const res=0.012+0.00018*G.v*G.v;           // 走行抵抗
+    if(G.v>0) a-=res;
+    if(a<0 && G.v<=0){ G.v=0; } else { G.v=clamp(G.v+a*dt,0,VMAX); }
+    G.s+=G.v*dt;
+    if(G.s>=L-6){ G.s=L-6; G.v=0; }
+    ctl.tick(dt,G);
+    const st=G.target;
+    if(G.v===0 && st && G.s-G.departS>20 && G.s>st.s-50) judge();
+  } else ctl.tick(dt,G);
+  G.time+=dt;
+}
+let acc=0;
+/** 1フレーム分の更新。dtは1/30で上限、内部は固定ステップ */
+function frameStep(rawDt){
+  const dt=Math.min(Math.max(rawDt,0),MAX_DT); acc+=dt; let n=0;
+  while(acc>=FIXED-1e-9 && n<8){ stepPhysics(FIXED); acc-=FIXED; n++; }
+  return dt;
+}
+
+function judge(){
+  const st=G.target, err=G.s-st.s, r=G.ctl.score(err);
+  G.state='result'; G.lastResult=r; G.results[G.stopIdx]=r;
+  r.pass? Sound.good(): Sound.chime();
+  $('rTitle').textContent=r.title; $('rStars').textContent='★'.repeat(r.stars)+'☆'.repeat(3-r.stars);
+  $('rDetail').innerHTML=`<div>${st.name} えき に とうちゃく</div><div class="score">${r.score} てん</div>${r.lines.map(l=>`<div>${l}</div>`).join('')}`;
+  const btns=$('rButtons'); btns.innerHTML='';
+  const last=G.stopIdx+2>=COURSE.stations.length;
+  const mk=(t,fn,cls='')=>{ const b=document.createElement('button'); b.textContent=t; b.className=cls; b.addEventListener('click',fn); btns.appendChild(b); return b; };
+  mk('もういちど',()=>retry(),'sub').id='btnRetry';
+  if(!last) mk('つぎの えきへ ▶',()=>nextLeg()).id='btnNext';
+  else mk('しゅうてん！ おわる',()=>finish()).id='btnFinish';
+  setTimeout(()=>{ if(G.state==='result') $('result').classList.remove('hidden'); },500);
+}
+function setLeg(i){ G.lastResult=null; G.stopIdx=i; G.s=COURSE.stations[i].s; G.v=0; G.state='ready'; G.departS=G.s; G.ctl?.resetNotch(); $('result').classList.add('hidden'); updateStationBar(); }
+function retry(){ setLeg(G.stopIdx); }
+function nextLeg(){ setLeg(G.stopIdx+1); }
+function finish(){
+  const tot=G.results.reduce((a,r)=>a+(r?r.score:0),0);
+  $('rTitle').textContent='おつかれさま！'; $('rStars').textContent='🚃';
+  $('rDetail').innerHTML=`<div>${COURSE.name} を はしりきったよ</div><div class="score">ごうけい ${tot} てん</div>`+G.results.map((r,i)=>`<div>${COURSE.stations[i+1].name}：${r.score} てん ${'★'.repeat(r.stars)}</div>`).join('');
+  const btns=$('rButtons'); btns.innerHTML=''; const b=document.createElement('button'); b.textContent='タイトルへ'; b.id='btnTitle'; b.onclick=()=>toTitle(); btns.appendChild(b);
+  G.state='finish';
+}
+function updateStationBar(){ const st=G.target; $('stName').textContent=st?st.name:'-'; $('stLabel').textContent='つぎは'; }
+
+function startLevel(id){
+  const lv=LEVELS.find(l=>l.id===id); if(!lv||!lv.ready){ toast('じゅんびちゅう だよ'); return; }
+  G.ctl?.destroy(); G.level=id; G.ctl=lv.create(G); G.results=[];
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+  setView('cab',false); setLeg(0);
+}
+function toTitle(){ G.ctl?.destroy(); G.ctl=null; G.level=0; G.state='title'; $('result').classList.add('hidden'); $('hud').classList.add('hidden'); $('cab').classList.add('hidden'); $('title').classList.remove('hidden'); G.s=COURSE.stations[0].s; G.v=0; }
+
+/* ---- 視点 ---- */
+function setView(v,fade=true){
+  if(!fade){ G.view=v; $('cab').classList.toggle('hidden',v!=='cab'||G.state==='title'); snapCam=true; $('viewBtn').textContent=v==='cab'?'👁 うしろから':'👁 うんてんせき'; return; }
+  if(G.fading) return; G.fading=true; const f=$('fade'); f.style.opacity='1';
+  setTimeout(()=>{ setView(v,false); f.style.opacity='0'; setTimeout(()=>G.fading=false,150); },150);
+}
+$('viewBtn').addEventListener('click',()=>setView(G.view==='cab'?'chase':'cab'));
+addEventListener('keydown',e=>{ if(e.key==='v'&&G.state!=='title') setView(G.view==='cab'?'chase':'cab'); });
+$('menuBtn').addEventListener('click',()=>toTitle());
+
+let snapCam=true; const camPos=new THREE.Vector3(), camLook=new THREE.Vector3(), _t=new THREE.Vector3(), _l=new THREE.Vector3();
+function updateCamera(dt){
+  if(G.state==='title'){ const a=G.time*0.08, c=worldAt(G.s-20); _t.set(c.x+Math.cos(a)*40,9,c.z+Math.sin(a)*40); _l.set(c.x,2,c.z); camera.position.copy(_t); camera.lookAt(_l); snapCam=true; return; }
+  if(G.view==='cab'){ worldAt(G.s+0.4,0,2.75,_t); worldAt(G.s+45,0,2.2,_l); camera.position.copy(_t); camLook.copy(_l); camera.lookAt(camLook); camera.fov=62; }
+  else { const b=worldAt(G.s-55,7,17,_t), l=worldAt(G.s-10,0,2,_l); const k=snapCam?1:1-Math.exp(-dt*4); camPos.lerp(b,k); camLook.lerp(l,k); camera.position.copy(camPos); camera.lookAt(camLook); camera.fov=55; }
+  camera.updateProjectionMatrix(); snapCam=false;
+}
+
+/* ---- HUD ---- */
+let msgTimer=0;
+function showMsg(t,warn=false){ const m=$('msg'); if(!t){ m.classList.add('hidden'); return; } m.textContent=t; m.classList.toggle('warn',warn); m.classList.remove('hidden'); }
+function toast(t){ const e=$('toast'); e.textContent=t; e.style.opacity='1'; clearTimeout(msgTimer); msgTimer=setTimeout(()=>e.style.opacity='0',1400); }
+function renderHud(){
+  if(!G.ctl) return; G.ctl.render(G);
+  const lm=G.ctl.message(G);
+  if(G.state==='ready') showMsg(G.ctl.readyMsg);
+  else if(lm) showMsg(lm.t,lm.warn);
+  else if(G.state==='run' && G.v===0 && G.s<G.target.s-50 && G.s-G.departS>20) showMsg('もうすこし すすもう');
+  else showMsg(null);
+  if(G.view==='cab'){ const d=new Date(); $('cabClock').textContent=d.toTimeString().slice(0,8);
+    $('bcNeedle').style.transform=`rotate(${(G.ctl.brakeLevel()*240+60)}deg)`;
+    $('lampPow').classList.toggle('on',G.ctl.isPower()); $('lampBrk').classList.toggle('on',G.ctl.isBraking()); }
+}
+
+/* ---- タイトル画面 ---- */
+$('levels').innerHTML=LEVELS.map(l=>`<button class="lv ${l.ready?'':'off'}" id="lv${l.id}" data-lv="${l.id}"><span class="num">レベル ${l.id}</span><span class="name">${l.name}</span><span class="desc">${l.desc}</span>${l.ready?'':'<span class="badge">じゅんびちゅう</span>'}</button>`).join('');
+$('levels').addEventListener('click',e=>{ const b=e.target.closest('[data-lv]'); if(b) startLevel(+b.dataset.lv); });
+
+/* ---- ダブルタップ・ピンチズーム防止（iPad Safari）---- */
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+let lastTouch=0; document.addEventListener('touchend',e=>{ const n=Date.now(); if(n-lastTouch<350) e.preventDefault(); lastTouch=n; },{passive:false});
+document.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+
+/* ---- メインループ ---- */
+let last=performance.now();
+function loop(now){
+  const raw=(now-last)/1000; last=now;
+  let dt=MAX_DT;
+  if(!G.paused){ dt=frameStep(raw); }
+  if(G.paused) snapCam=true; // テストで止めている間はカメラを即追従
+  placeTrain(G.s); updateCamera(dt); renderHud();
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+placeTrain(G.s); requestAnimationFrame(loop);
+
+/* ---- テスト用の公開状態 ---- */
+window.__G = {
+  get s(){ return G.s; }, get v(){ return G.v; }, get kmh(){ return G.kmh; },
+  get notch(){ return G.ctl?G.ctl.notch:null; }, get view(){ return G.view; }, get level(){ return G.level; },
+  get state(){ return G.state; }, get target(){ return G.target?{name:G.target.name,s:G.target.s}:null; },
+  get limit(){ return limitAt(G.s); }, get lastResult(){ return G.lastResult; },
+  get markers(){ return G.ctl?G.ctl.markers:null; },
+  course:{ length:L, stations:COURSE.stations.map(s=>({name:s.name,s:s.s})), limits:COURSE.limits, bridge:COURSE.bridge, tunnel:COURSE.tunnel },
+  levels:LEVELS.map(l=>({id:l.id,name:l.name,ready:l.ready})),
+  debug:{
+    pause(p){ G.paused=p; },
+    frameStep, // RAFが呼ぶのと同じ関数（dt上限つき）
+    advance(sec,fps=60){ for(let t=0;t<sec;t+=1/fps) frameStep(1/fps); return {s:G.s,v:G.v,state:G.state}; },
+    setNotch(id){ G.ctl?.setNotch(id); },
+    reset(){ setLeg(G.stopIdx); acc=0; },
+    leg(i){ setLeg(i); acc=0; },
+    start:startLevel, setView,
+  },
+};
+</script>
+</body>
+</html>
