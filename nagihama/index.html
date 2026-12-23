@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>なぎはま線、発車します</title>
+<meta name="description" content="架空の海辺の路線で電車を運転する3Dゲーム。町、鉄橋、トンネル、海沿いを走り、重い電車を駅の停止位置にぴったり止める。昼・夕方・雨・夜の4便、かんたん操作から本格運転まで。スマホ・タブレット・PC向け。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d5f63"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta property="og:title" content="なぎはま線、発車します"><meta property="og:description" content="重い電車を、駅にぴったり止める3D運転ゲーム"><meta property="og:image" content="https://sorafjah.github.io/densha3/nagihama/ogp.jpg"><meta property="og:url" content="https://sorafjah.github.io/densha3/nagihama/"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css"><link rel="modulepreload" href="lib/three.module.min.js">
+</head><body data-mode="load">
+<canvas id="c"></canvas>
+<div id="hud">
+ <div id="nx"><small id="nxl">次は</small><b id="nxn"></b><span id="nxd"></span></div>
+ <div id="tm"></div>
+ <div id="tr"><button id="vw" aria-label="視点を切りかえる"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg><small id="vwt">運転席</small></button><button id="pz" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+ <div id="rul"><canvas id="rc"></canvas></div>
+ <div id="msg"></div>
+ <div id="spd"><b id="sv">0</b><small>km/h</small><i id="lm"><span>制限</span><em>80</em></i></div>
+ <button id="hr" aria-label="警笛"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l7 5V5L8 10z"/><path d="M18 9.500q2 2.500 0 5"/></svg><small>警笛</small></button>
+ <div id="ez"><button id="eb" class="pd"><span>ブレーキ</span></button><button id="eg" class="pd"><span>すすむ</span></button></div>
+ <div id="lv"><div id="lvt"></div><div id="lvk"></div><div id="lvn"></div></div>
+ <div id="act"></div>
+</div>
+<div id="big"><div id="bt"></div><div id="bc"></div><div id="bs"></div></div>
+<section id="title"><div class="brd"><div class="bn">なぎはま線</div><div class="bl"><span>朝日町</span><i></i><span>凪浜</span></div><div class="bb">発車します</div></div>
+ <div class="set"><div class="row" id="s-sky"></div><div class="row" id="s-lv"></div><div class="row" id="s-sec"></div><p id="desc"></p><div class="go"><button id="hw" class="sub">あそびかた</button><button id="go" class="main">発車</button><button id="snd" class="sub">音 オン</button></div></div></section>
+<section id="how"><div class="sheet"><h2>あそびかた</h2><div id="cards"></div><button id="hok" class="main">わかった</button></div></section>
+<section id="pause"><div class="sheet s"><h2>一時停止</h2><button id="rs" class="main">運転にもどる</button><button id="phw" class="sub">あそびかた</button><button id="flip" class="sub"></button><button id="psn" class="sub"></button><button id="qt" class="sub">やめてタイトルへ</button></div></section>
+<section id="result"><div class="sheet"><p id="rk"></p><h2 id="rt"></h2><div id="rp"><b></b><small></small></div><div id="rl"></div><p id="rb"></p><div class="go"><button id="re" class="sub">タイトルへ</button><button id="ra" class="main">もう一度</button></div></div></section>
+<div id="load"><div><b>なぎはま線</b><div id="lb"><i></i></div><p id="le">線路をしいています</p></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

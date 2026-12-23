@@ -59,3 +59,9 @@ node tests/test_train.mjs path/to/three.module.js
 ```
 
 `window.__G` で状態（`s`, `v`, `kmh`, `notch`, `view`, `level`, `state`, `target`, `limit`, `markers`, `lastResult`）を確認できます。
+
+## なぎはま線、発車します（別のゲーム）
+
+同じリポジトリの [`nagihama/`](nagihama/) に、授業用ではない3D運転ゲームが入っています。
+
+公開ページ: https://sorafjah.github.io/densha3/nagihama/
