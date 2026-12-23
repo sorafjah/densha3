@@ -28,5 +28,6 @@
 <section id="pause"><div class="sheet s"><h2>一時停止</h2><button id="rs" class="main">運転にもどる</button><button id="phw" class="sub">あそびかた</button><button id="flip" class="sub"></button><button id="psn" class="sub"></button><button id="qt" class="sub">やめてタイトルへ</button></div></section>
 <section id="result"><div class="sheet"><p id="rk"></p><h2 id="rt"></h2><div id="rp"><b></b><small></small></div><div id="rl"></div><p id="rb"></p><div class="go"><button id="re" class="sub">タイトルへ</button><button id="ra" class="main">もう一度</button></div></div></section>
 <div id="load"><div><b>なぎはま線</b><div id="lb"><i></i></div><p id="le">線路をしいています</p></div></div>
+<script>addEventListener('error',function(e){if(document.body.dataset.mode==='load')document.getElementById('le').textContent=/WebGL/.test(e.message||'')?'このブラウザでは3Dを表示できません':'読みこめませんでした。ページを開きなおしてください'})</script>
 <script type="module" src="js/main.js"></script>
 </body></html>
